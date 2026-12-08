@@ -5,6 +5,13 @@ using WindowsAppProtector.Services;
 
 namespace WindowsAppProtector.ViewModels;
 
+public sealed record ActivityEventViewModel(
+    string TimestampText,
+    string EventBadge,
+    string AppNameText,
+    string DetailText,
+    bool HasDetail);
+
 public sealed record IdleLockOption(string Label, int Minutes)
 {
     public override string ToString() => Label;
@@ -82,6 +89,12 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     public string ProtectionAgentText => _mainViewModel.ProtectionAgentText;
 
     public string ProtectionTamperText => _mainViewModel.ProtectionTamperText;
+
+    public ObservableCollection<ActivityEventViewModel> RecentActivities => _mainViewModel.RecentActivities;
+
+    public bool HasRecentActivities => _mainViewModel.HasRecentActivities;
+
+    public bool HasNoRecentActivities => _mainViewModel.HasNoRecentActivities;
 
     public string PinMessage
     {
@@ -564,7 +577,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         else if (e.PropertyName is nameof(MainViewModel.ProtectionServiceText)
             or nameof(MainViewModel.ProtectionRevisionText)
             or nameof(MainViewModel.ProtectionAgentText)
-            or nameof(MainViewModel.ProtectionTamperText))
+            or nameof(MainViewModel.ProtectionTamperText)
+            or nameof(MainViewModel.HasRecentActivities)
+            or nameof(MainViewModel.HasNoRecentActivities))
         {
             OnPropertyChanged(e.PropertyName);
         }

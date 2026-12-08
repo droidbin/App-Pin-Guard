@@ -120,6 +120,62 @@
                                            Description="{Binding ProtectionTamperText}" />
                 </StackPanel>
 
+                <!-- 최근 활동 기록 -->
+                <StackPanel Spacing="{StaticResource Space2}">
+                    <TextBlock Text="최근 활동 기록"
+                               Classes="section-title" />
+
+                    <Border Padding="16"
+                            CornerRadius="8"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+                        <StackPanel Spacing="{StaticResource Space2}">
+                            <TextBlock Text="기록된 잠금·해제·차단 활동이 아직 없습니다."
+                                       Classes="caption"
+                                       IsVisible="{Binding HasNoRecentActivities}" />
+
+                            <ItemsControl ItemsSource="{Binding RecentActivities}"
+                                          IsVisible="{Binding HasRecentActivities}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="{StaticResource Space2}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ActivityEventViewModel">
+                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto"
+                                              ColumnSpacing="10">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding TimestampText}"
+                                                       Classes="caption"
+                                                       VerticalAlignment="Center" />
+                                            <Border Grid.Column="1"
+                                                    Padding="6,2"
+                                                    CornerRadius="4"
+                                                    BorderThickness="1"
+                                                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding EventBadge}"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold" />
+                                            </Border>
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding AppNameText}"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="3"
+                                                       Text="{Binding DetailText}"
+                                                       Classes="caption"
+                                                       IsVisible="{Binding HasDetail}"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
                 <!-- 3. 단축키 -->
                 <StackPanel Spacing="{StaticResource Space2}">
                     <StackPanel Spacing="{StaticResource Space1}">

@@ -168,6 +168,12 @@ public class MainViewModel : ObservableObject
         }
     }
 
+    public ObservableCollection<ActivityEventViewModel> RecentActivities { get; } = new();
+
+    public bool HasRecentActivities => RecentActivities.Count > 0;
+
+    public bool HasNoRecentActivities => RecentActivities.Count == 0;
+
     public bool IsAppRegistered(PackagedAppInfo app)
     {
         if (app.IsPackaged)
@@ -1149,9 +1155,41 @@ public class MainViewModel : ObservableObject
         {
             serviceStatus = status;
             ApplyServiceStatusToApps();
+            RefreshRecentActivities();
             NotifyProtectionCardChanged();
             _ = RefreshServiceStatusAsync();
         });
+    }
+
+    private void RefreshRecentActivities()
+    {
+        RecentActivities.Clear();
+        if (serviceStatus?.ActivityEvents is not null)
+        {
+            foreach (var entry in serviceStatus.ActivityEvents)
+            {
+                var badge = entry.EventType switch
+                {
+                    ActivityEvent.EventUnlocked => "잠금 해제",
+                    ActivityEvent.EventRelocked => "다시 잠금",
+                    ActivityEvent.EventBlocked => "차단됨",
+                    ActivityEvent.EventTamper => "변조 감지",
+                    ActivityEvent.EventRateLimited => "시도 제한",
+                    _ => string.IsNullOrWhiteSpace(entry.EventType) ? "활동" : entry.EventType,
+                };
+                var appName = string.IsNullOrWhiteSpace(entry.AppName) ? "전체 / 시스템" : entry.AppName;
+                var detail = entry.Detail ?? string.Empty;
+                RecentActivities.Add(new ActivityEventViewModel(
+                    FormatLocal(entry.AtUtc),
+                    badge,
+                    appName,
+                    detail,
+                    !string.IsNullOrWhiteSpace(detail)));
+            }
+        }
+
+        OnPropertyChanged(nameof(HasRecentActivities));
+        OnPropertyChanged(nameof(HasNoRecentActivities));
     }
 
     private void ApplyServiceStatusToApps()

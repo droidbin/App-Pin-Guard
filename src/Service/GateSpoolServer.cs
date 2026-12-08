@@ -14,6 +14,7 @@ internal sealed class GateSpoolServer : IDisposable
 
     private readonly PolicyHost policyHost;
     private readonly UnlockTable unlocks;
+    private readonly StatusWriter status;
     private readonly string gatePath;
     private readonly object sync = new object();
     private readonly HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
@@ -23,10 +24,11 @@ internal sealed class GateSpoolServer : IDisposable
     private DateTime lastCleanup = DateTime.UtcNow;
     private volatile bool stopping;
 
-    internal GateSpoolServer(PolicyHost policyHost, UnlockTable unlocks, string gatePath)
+    internal GateSpoolServer(PolicyHost policyHost, UnlockTable unlocks, StatusWriter status, string gatePath)
     {
         this.policyHost = policyHost;
         this.unlocks = unlocks;
+        this.status = status;
         this.gatePath = gatePath;
     }
 
@@ -205,7 +207,17 @@ internal sealed class GateSpoolServer : IDisposable
         ServiceLog.Info(request.Op == GateSpool.OpUnlock ? "gate.unlock" : "gate.authorize", "app=" + app.Name,
             "result=" + result, "session=" + session, "group=" + request.GroupIds.Count);
         // The agent learns about a new unlock from enforcement.txt.
-        if (result == AuthResult.Approved) policyHost.RequestApply();
+        if (result == AuthResult.Approved)
+        {
+            if (status != null)
+                status.RecordActivity(ActivityEvent.EventUnlocked, app.Id, app.Name,
+                    request.Op == GateSpool.OpUnlock ? "window" : "launch");
+            policyHost.RequestApply();
+        }
+        else if (result == AuthResult.RateLimited && status != null)
+        {
+            status.RecordActivity(ActivityEvent.EventRateLimited, app.Id, app.Name, "retry=" + retryAfter + "s");
+        }
         switch (result)
         {
             case AuthResult.Approved: return GateSpool.ResultApproved;
