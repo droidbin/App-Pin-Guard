@@ -99,6 +99,11 @@ public partial class SettingsPage : UserControl
         }
     }
 
+    private void OnToggleLicenseClick(object? sender, RoutedEventArgs e)
+    {
+        _viewModel?.ToggleLicenseExpanded();
+    }
+
     private async void OnInstallUpdateClick(object? sender, RoutedEventArgs e)
     {
         if (_viewModel is not null)

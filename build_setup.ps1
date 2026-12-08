@@ -159,7 +159,7 @@ foreach ($legalFile in @("LICENSE", "THIRD-PARTY-NOTICES.md", "PRIVACY.md")) {
 }
 Copy-Item -LiteralPath (Join-Path $root "licenses") -Destination $payloadDir -Recurse -Force
 
-& $csc /nologo /codepage:65001 /target:winexe /optimize+ /warnaserror+ /win32manifest:$manifest /win32icon:$icon /reference:System.IO.Compression.FileSystem.dll /out:$setupExe $setupSource $setupShared $setupVersionSource
+& $csc /nologo /codepage:65001 /target:winexe /optimize+ /warnaserror+ /win32manifest:$manifest /win32icon:$icon /reference:System.IO.Compression.FileSystem.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /out:$setupExe $setupSource $setupShared $setupVersionSource
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
