@@ -46,20 +46,38 @@ internal sealed class StatusWriter
     {
         lock (sync)
         {
-            document.TamperEvents.Insert(0, new TamperEvent { AtUtc = DateTime.UtcNow.ToString("o"), Detail = detail });
+            DateTime now = DateTime.UtcNow;
+            document.TamperEvents.Insert(0, new TamperEvent { AtUtc = now.ToString("o"), Detail = detail });
             while (document.TamperEvents.Count > MaxTamperEvents)
                 document.TamperEvents.RemoveAt(document.TamperEvents.Count - 1);
+            document.RecordActivity(ActivityEvent.EventTamper, string.Empty, string.Empty, detail, now);
         }
         ServiceLog.Warn("tamper.detected", "detail=" + detail);
+    }
+
+    internal void RecordActivity(string eventType, string appId, string appName, string detail)
+    {
+        lock (sync)
+        {
+            document.RecordActivity(eventType, appId, appName, detail, DateTime.UtcNow);
+        }
     }
 
     internal void MarkBlocked(string appId, DateTime utc)
     {
         lock (sync)
         {
+            string appName = string.Empty;
             foreach (AppStatus app in document.Apps)
-                if (app.Id == appId) app.LastBlockedUtc = utc.ToString("o");
+            {
+                if (app.Id == appId)
+                {
+                    app.LastBlockedUtc = utc.ToString("o");
+                    appName = app.Name ?? string.Empty;
+                }
+            }
             pendingBlocked[appId] = utc.ToString("o");
+            document.RecordActivity(ActivityEvent.EventBlocked, appId, appName, string.Empty, utc);
         }
     }
 

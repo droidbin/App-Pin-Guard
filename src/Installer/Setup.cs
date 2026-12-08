@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -9,13 +10,14 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Threading;
+using System.Windows.Forms;
 using Microsoft.Win32;
 
 internal static class Setup
 {
     private static readonly byte[] Marker = System.Text.Encoding.ASCII.GetBytes("WAPZIP01");
     private const string AppName = "Windows App Protector";
-    private const string AppVersion = "2.0.2";
+    private const string AppVersion = "2.0.3";
     private const string ExeName = "WindowsAppProtector.WinUI.exe";
     private const string ServiceExeName = "WindowsAppProtector.Service.exe";
     private const string ServiceName = "WindowsAppProtectorService";
@@ -24,9 +26,8 @@ internal static class Setup
     private const uint MessageBoxInformation = 0x00000040;
     private const uint MessageBoxError = 0x00000010;
     private const uint MessageBoxQuestionYesNo = 0x00000024;
-    // Yes/No, warning icon, brought to the foreground.
-    private const uint MessageBoxConfirmInstall = 0x00010034;
 
+    [STAThread]
     private static int Main(string[] args)
     {
         string stagingDir = null;
@@ -43,7 +44,7 @@ internal static class Setup
             string dataDir = WapPaths.Root;
 
             // Nothing on the system changes before the user has seen what will change and agreed.
-            if (!ConfirmInstall(installDir))
+            if (!HasFlag(args, "--accept-terms") && !HasFlag(args, "--silent") && !ConfirmInstall(installDir))
             {
                 return 0;
             }
@@ -480,19 +481,117 @@ internal static class Setup
         }
     }
 
+    private static bool HasFlag(string[] args, string flag)
+    {
+        if (args == null) return false;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
     private static bool ConfirmInstall(string installDir)
     {
-        string text =
-            ProductBrand.Name + " " + AppVersion + " 을(를) 설치합니다.\n\n" +
-            "설치 위치:\n" + installDir + "\n\n" +
-            "다음 시스템 변경이 이루어집니다.\n" +
-            "• 실행 중인 이전 버전을 종료하고 제거 (PIN·설정·앱 목록은 보존)\n" +
-            "• 자동 시작되는 Windows 서비스 등록\n" +
-            "• 보호 목록에 넣은 앱의 실행을 제어하는 레지스트리 규칙(IFEO) 관리\n" +
-            "• 시작 메뉴 바로가기와 앱 제거 목록 등록\n\n" +
-            "Windows 설정의 앱 목록에서 언제든 제거할 수 있습니다.\n" +
-            "계속하시겠습니까?";
-        return MessageBoxW(IntPtr.Zero, text, ProductBrand.Name, MessageBoxConfirmInstall) == DialogResultYes;
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+
+        using (var form = new Form())
+        {
+            form.Text = ProductBrand.Name + " " + AppVersion + " 설치 — 약관 및 라이선스 동의";
+            form.StartPosition = FormStartPosition.CenterScreen;
+            form.FormBorderStyle = FormBorderStyle.FixedDialog;
+            form.MaximizeBox = false;
+            form.MinimizeBox = false;
+            form.ShowInTaskbar = true;
+            form.ClientSize = new Size(560, 440);
+            form.Font = new Font("Segoe UI", 9.5f);
+
+            var titleLabel = new Label
+            {
+                Text = ProductBrand.Name + " " + AppVersion + " (" + ProductBrand.Studio + ")",
+                Font = new Font("Segoe UI", 12f, FontStyle.Bold),
+                AutoSize = true,
+                Location = new Point(20, 16)
+            };
+
+            var subtitleLabel = new Label
+            {
+                Text = "설치 위치: " + installDir,
+                AutoSize = true,
+                MaximumSize = new Size(520, 0),
+                Location = new Point(20, 44)
+            };
+
+            var termsBox = new TextBox
+            {
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Vertical,
+                WordWrap = true,
+                BackColor = SystemColors.Window,
+                Location = new Point(20, 72),
+                Size = new Size(520, 276),
+                Text =
+                    "[1. 시스템 변경 안내]\r\n" +
+                    "• 실행 중인 이전 버전을 종료하고 제거합니다 (PIN·설정·보호 앱 목록은 보존됩니다).\r\n" +
+                    "• 자동 시작되는 Windows 서비스(WindowsAppProtectorService)를 등록합니다.\r\n" +
+                    "• 보호 목록에 등록한 앱의 실행을 제어하기 위해 레지스트리(IFEO) 규칙을 관리합니다.\r\n" +
+                    "• 시작 메뉴 바로가기와 Windows 앱 제거 목록을 등록하며, 설정 > 앱에서 언제든 제거할 수 있습니다.\r\n\r\n" +
+                    "[2. 개인정보 및 보안 안내]\r\n" +
+                    "• PIN 해시와 설정은 이 PC의 로컬 폴더에만 저장되며 개발자나 외부 서버로 전송되지 않습니다.\r\n" +
+                    "• 네트워크 통신은 GitHub Releases에서 업데이트를 확인하고 내려받는 용도로만 사용됩니다.\r\n" +
+                    "• 현재 배포본은 코드 서명이 없는 오픈 소스 빌드입니다.\r\n\r\n" +
+                    "[3. MIT License (무보증 / AS-IS)]\r\n" +
+                    "Copyright (c) 2026 LEE HYEONGBIN (Blofinder Studio)\r\n\r\n" +
+                    "Permission is hereby granted, free of charge, to any person obtaining a copy of this software " +
+                    "and associated documentation files (the \"Software\"), to deal in the Software without restriction, " +
+                    "including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, " +
+                    "and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, " +
+                    "subject to the following conditions:\r\n\r\n" +
+                    "The above copyright notice and this permission notice shall be included in all copies or substantial " +
+                    "portions of the Software.\r\n\r\n" +
+                    "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT " +
+                    "NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT."
+            };
+
+            var agreeCheck = new CheckBox
+            {
+                Text = "위 약관 및 MIT 라이선스 내용에 동의합니다.",
+                AutoSize = true,
+                Location = new Point(20, 360)
+            };
+
+            var installButton = new Button
+            {
+                Text = "설치",
+                Enabled = false,
+                DialogResult = DialogResult.OK,
+                Size = new Size(96, 30),
+                Location = new Point(340, 396)
+            };
+
+            var cancelButton = new Button
+            {
+                Text = "취소",
+                DialogResult = DialogResult.Cancel,
+                Size = new Size(96, 30),
+                Location = new Point(444, 396)
+            };
+
+            agreeCheck.CheckedChanged += delegate { installButton.Enabled = agreeCheck.Checked; };
+
+            form.AcceptButton = installButton;
+            form.CancelButton = cancelButton;
+            form.Controls.Add(titleLabel);
+            form.Controls.Add(subtitleLabel);
+            form.Controls.Add(termsBox);
+            form.Controls.Add(agreeCheck);
+            form.Controls.Add(installButton);
+            form.Controls.Add(cancelButton);
+
+            return form.ShowDialog() == DialogResult.OK && agreeCheck.Checked;
+        }
     }
 
     private static bool AskCreateShortcuts()

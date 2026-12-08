@@ -10,7 +10,7 @@ namespace WindowsAppProtector.Services;
 public sealed class GitHubUpdateService
 {
     private const string Owner = "droidbin";
-    private const string Repository = "windows-app-protector";
+    private const string Repository = "App-Pin-Guard";
     private const string ApiUrl = "https://api.github.com/repos/" + Owner + "/" + Repository + "/releases/latest";
     private const string TokenEnvironmentVariable = "WINDOWS_APP_PROTECTOR_GITHUB_TOKEN";
     private static readonly HttpClient HttpClient = CreateHttpClient();

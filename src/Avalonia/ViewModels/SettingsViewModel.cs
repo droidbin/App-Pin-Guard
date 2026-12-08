@@ -5,6 +5,13 @@ using WindowsAppProtector.Services;
 
 namespace WindowsAppProtector.ViewModels;
 
+public sealed record ActivityEventViewModel(
+    string TimestampText,
+    string EventBadge,
+    string AppNameText,
+    string DetailText,
+    bool HasDetail);
+
 public sealed record IdleLockOption(string Label, int Minutes)
 {
     public override string ToString() => Label;
@@ -41,6 +48,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     private bool _isCheckingForUpdates;
     private bool _isInstallingUpdate;
+    private bool _isLicenseExpanded;
     private string _updateStatusMessage = string.Empty;
     private bool _isUpdateStatusError;
     private GitHubReleaseInfo? _availableRelease;
@@ -72,7 +80,48 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<HotkeySettingViewModel> Hotkeys => _mainViewModel.Hotkeys;
 
-    public string CurrentVersionDisplay => $"현재 버전 v{_currentVersionText}";
+    public string CurrentVersionDisplay => $"현재 버전 v{_currentVersionText} · 제작: {ProductBrand.Studio}";
+
+    public string DeveloperDisplay => $"제작: {ProductBrand.Studio} (Developed by {ProductBrand.Studio})";
+
+    public bool IsLicenseExpanded
+    {
+        get => _isLicenseExpanded;
+        private set
+        {
+            if (SetProperty(ref _isLicenseExpanded, value))
+            {
+                OnPropertyChanged(nameof(LicenseToggleButtonText));
+            }
+        }
+    }
+
+    public string LicenseToggleButtonText => IsLicenseExpanded ? "접기" : "전문 보기";
+
+    public string MitLicenseText =>
+        "MIT License\n\n" +
+        "Copyright (c) 2026 LEE HYEONGBIN (Blofinder Studio)\n\n" +
+        "Permission is hereby granted, free of charge, to any person obtaining a copy " +
+        "of this software and associated documentation files (the \"Software\"), to deal " +
+        "in the Software without restriction, including without limitation the rights " +
+        "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell " +
+        "copies of the Software, and to permit persons to whom the Software is " +
+        "furnished to do so, subject to the following conditions:\n\n" +
+        "The above copyright notice and this permission notice shall be included in all " +
+        "copies or substantial portions of the Software.\n\n" +
+        "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR " +
+        "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, " +
+        "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE " +
+        "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER " +
+        "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, " +
+        "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE " +
+        "SOFTWARE.\n\n" +
+        "추가 안내: 개인정보 처리방침(PRIVACY.md) 및 서드파티 고지(THIRD-PARTY-NOTICES.md)는 설치 폴더에서 확인할 수 있습니다.";
+
+    public void ToggleLicenseExpanded()
+    {
+        IsLicenseExpanded = !IsLicenseExpanded;
+    }
 
     // "보호 상태" card: what the service reports in status.json.
     public string ProtectionServiceText => _mainViewModel.ProtectionServiceText;
@@ -82,6 +131,12 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     public string ProtectionAgentText => _mainViewModel.ProtectionAgentText;
 
     public string ProtectionTamperText => _mainViewModel.ProtectionTamperText;
+
+    public ObservableCollection<ActivityEventViewModel> RecentActivities => _mainViewModel.RecentActivities;
+
+    public bool HasRecentActivities => _mainViewModel.HasRecentActivities;
+
+    public bool HasNoRecentActivities => _mainViewModel.HasNoRecentActivities;
 
     public string PinMessage
     {
@@ -564,7 +619,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         else if (e.PropertyName is nameof(MainViewModel.ProtectionServiceText)
             or nameof(MainViewModel.ProtectionRevisionText)
             or nameof(MainViewModel.ProtectionAgentText)
-            or nameof(MainViewModel.ProtectionTamperText))
+            or nameof(MainViewModel.ProtectionTamperText)
+            or nameof(MainViewModel.HasRecentActivities)
+            or nameof(MainViewModel.HasNoRecentActivities))
         {
             OnPropertyChanged(e.PropertyName);
         }

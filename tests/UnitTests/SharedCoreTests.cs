@@ -589,3 +589,55 @@ public sealed class UnlockTableTests
         Assert.Equal(1, table.CountSessions("chrome"));
     }
 }
+
+public sealed class StatusDocumentTests
+{
+    [Fact]
+    public void RecordActivity_Inserts_Newest_First_And_Preserves_Fields()
+    {
+        var doc = new StatusDocument();
+        var t1 = new DateTime(2026, 12, 8, 1, 0, 0, DateTimeKind.Utc);
+        var t2 = t1.AddSeconds(10);
+
+        doc.RecordActivity(ActivityEvent.EventUnlocked, "app-1", "Chrome", "window", t1);
+        doc.RecordActivity(ActivityEvent.EventBlocked, "app-2", "KakaoTalk", "launch", t2);
+
+        Assert.Equal(2, doc.ActivityEvents.Count);
+        Assert.Equal(ActivityEvent.EventBlocked, doc.ActivityEvents[0].EventType);
+        Assert.Equal("app-2", doc.ActivityEvents[0].AppId);
+        Assert.Equal("KakaoTalk", doc.ActivityEvents[0].AppName);
+        Assert.Equal("launch", doc.ActivityEvents[0].Detail);
+        Assert.Equal(t2.ToString("o"), doc.ActivityEvents[0].AtUtc);
+
+        Assert.Equal(ActivityEvent.EventUnlocked, doc.ActivityEvents[1].EventType);
+        Assert.Equal("app-1", doc.ActivityEvents[1].AppId);
+        Assert.Equal("Chrome", doc.ActivityEvents[1].AppName);
+    }
+
+    [Fact]
+    public void RecordActivity_Enforces_MaxActivityEvents_Cap()
+    {
+        var doc = new StatusDocument();
+        var start = new DateTime(2026, 12, 8, 1, 0, 0, DateTimeKind.Utc);
+
+        for (var i = 0; i < StatusDocument.MaxActivityEvents + 15; i++)
+        {
+            doc.RecordActivity(ActivityEvent.EventBlocked, $"app-{i}", $"App {i}", string.Empty, start.AddSeconds(i));
+        }
+
+        Assert.Equal(StatusDocument.MaxActivityEvents, doc.ActivityEvents.Count);
+        Assert.Equal($"app-{StatusDocument.MaxActivityEvents + 14}", doc.ActivityEvents[0].AppId);
+        Assert.Equal("app-15", doc.ActivityEvents[^1].AppId);
+    }
+
+    [Fact]
+    public void Deserialization_Initializes_Empty_ActivityEvents_When_Missing_In_Legacy_Json()
+    {
+        var serializer = new DataContractJsonSerializer(typeof(StatusDocument));
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{\"SchemaVersion\":1}"));
+        var doc = (StatusDocument)serializer.ReadObject(stream)!;
+
+        Assert.NotNull(doc.ActivityEvents);
+        Assert.Empty(doc.ActivityEvents);
+    }
+}

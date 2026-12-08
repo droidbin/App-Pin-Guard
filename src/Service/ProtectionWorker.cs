@@ -36,7 +36,7 @@ internal sealed class ProtectionWorker : IDisposable
             policyHost = new PolicyHost(status);
             rules = new RuleEngine(gatePath, status, policyHost.RequestApply);
             watcher = new ProcessWatcher(policyHost, unlocks, status, gatePath);
-            spool = new GateSpoolServer(policyHost, unlocks, gatePath);
+            spool = new GateSpoolServer(policyHost, unlocks, status, gatePath);
             policyHost.Rules = rules;
             policyHost.Unlocks = unlocks;
             policyHost.Watcher = watcher;
@@ -93,8 +93,10 @@ internal sealed class ProtectionWorker : IDisposable
     {
         UnlockTable table = unlocks;
         PolicyHost host = policyHost;
+        StatusWriter writer = status;
         if (table == null) return;
         table.RevokeAll();
+        if (writer != null) writer.RecordActivity(ActivityEvent.EventRelocked, string.Empty, string.Empty, "all-sessions");
         if (host != null) host.RequestApply();
     }
 
@@ -103,10 +105,12 @@ internal sealed class ProtectionWorker : IDisposable
     {
         UnlockTable table = unlocks;
         PolicyHost host = policyHost;
+        StatusWriter writer = status;
         if (table == null) return;
         if (table.RevokeSession(sessionId))
         {
             ServiceLog.Info("unlock.session.revoked", "session=" + sessionId);
+            if (writer != null) writer.RecordActivity(ActivityEvent.EventRelocked, string.Empty, string.Empty, "session=" + sessionId);
             if (host != null) host.RequestApply();
         }
     }
