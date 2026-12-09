@@ -7,13 +7,25 @@
 Windows 앱 실행을 PIN으로 잠그는 데스크톱 도구입니다. 보호 목록에 등록한 `.exe` 앱을 Windows IFEO(Image File Execution Options) 규칙과 창 감시로 차단하고, PIN을 맞힌 앱만 열 수 있게 합니다.
 
 - 기술 스택: Avalonia 11 + .NET 8 (self-contained)
-- 최신 공개 버전: **2.0.2** ([릴리즈 노트](https://github.com/droidbin/App-Pin-Guard/releases/tag/v2.0.2))
+- 최신 공개 버전: **2.0.4** ([릴리즈 노트](https://github.com/droidbin/App-Pin-Guard/releases/tag/v2.0.4))
+- Microsoft Store: **2.0.7 출시** · 당분간 무료 · [Microsoft Store에서 받기](https://apps.microsoft.com/detail/9p1jmznh4z06) (제품 ID `9P1JMZNH4Z06`)
 - 이전 이름: Windows App Protector (1.x 안정판, 2.0부터 App PIN Guard로 변경)
 - 라이선스: [MIT](LICENSE) · [코드 서명 정책](CODE_SIGNING_POLICY.md) · [개인정보 처리방침](PRIVACY.md)
 
-> **English:** App PIN Guard is an open source Windows desktop tool that locks apps you choose behind a PIN. A Windows service, a per-session window agent and a PIN prompt keep protected apps closed or hidden until the PIN is entered. See the [code signing policy](CODE_SIGNING_POLICY.md) and [privacy policy](PRIVACY.md).
+> **English:** App PIN Guard is an open source Windows desktop tool that locks apps you choose behind a PIN. A Windows service, a per-session window agent and a PIN prompt keep protected apps closed or hidden until the PIN is entered. A Microsoft Store (MSIX) edition, version 2.0.7, is available free for now: [get it from Microsoft Store](https://apps.microsoft.com/detail/9p1jmznh4z06). See the [code signing policy](CODE_SIGNING_POLICY.md) and [privacy policy](PRIVACY.md).
 
 ## 설치
+
+설치 방법은 두 가지입니다.
+
+### Microsoft Store (MSIX)
+
+[Microsoft Store에서 App PIN Guard 받기](https://apps.microsoft.com/detail/9p1jmznh4z06) — 2.0.7 출시 완료, 당분간 무료로 제공합니다.
+
+- Store 에디션은 관리자 권한 없이 현재 사용자 세션에서 동작하며, 업데이트는 Microsoft Store가 관리합니다.
+- Store 에디션은 별도 비공개 저장소에서 빌드하므로 이 저장소의 `Setup.exe` 에디션과 기능·버전이 다를 수 있습니다.
+
+### Setup.exe (GitHub Releases)
 
 최종 배포 파일은 `Setup.exe` 하나입니다. 실행하면 관리자 권한을 요청한 뒤 다음 작업을 자동으로 처리합니다.
 
