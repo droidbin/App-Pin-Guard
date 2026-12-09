@@ -417,8 +417,7 @@ internal sealed class WindowAgent
         {
             File.WriteAllLines(temp, hidden.Select(entry => string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3}",
                 entry.Key.ToInt64(), entry.Value.Pid, entry.Value.Thread, entry.Value.Started)));
-            if (File.Exists(journal)) File.Replace(temp, journal, null);
-            else File.Move(temp, journal);
+            FileSwap.SwapIn(temp, journal);
         }
         finally { File.Delete(temp); }
     }

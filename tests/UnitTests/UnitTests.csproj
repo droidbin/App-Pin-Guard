@@ -22,6 +22,8 @@
     <Compile Include="../../src/Shared/PinHash.cs" Link="PinHash.cs" />
     <Compile Include="../../src/Shared/PolicyModel.cs" Link="PolicyModel.cs" />
     <Compile Include="../../src/Shared/PolicyRules.cs" Link="PolicyRules.cs" />
+    <Compile Include="../../src/Shared/PolicyStore.cs" Link="PolicyStore.cs" />
+    <Compile Include="../../src/Shared/FileSwap.cs" Link="FileSwap.cs" />
     <Compile Include="../../src/Shared/GateSpool.cs" Link="GateSpool.cs" />
     <Compile Include="../../src/Shared/EnforcementFile.cs" Link="EnforcementFile.cs" />
     <Compile Include="../../src/Shared/StatusModel.cs" Link="StatusModel.cs" />

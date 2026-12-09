@@ -68,8 +68,7 @@ internal static class PolicyStore
                 new DataContractJsonSerializer(typeof(T)).WriteObject(stream, value);
                 stream.Flush(true);
             }
-            if (File.Exists(path)) File.Replace(temporary, path, null);
-            else File.Move(temporary, path);
+            FileSwap.SwapIn(temporary, path);
         }
         finally
         {

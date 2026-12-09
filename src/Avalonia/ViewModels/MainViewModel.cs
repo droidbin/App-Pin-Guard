@@ -27,6 +27,7 @@ public class MainViewModel : ObservableObject
     private readonly SemaphoreSlim commitGate = new(1, 1);
     private PolicyDocument policy = new();
     private SecretsDocument secrets = new();
+    private int pendingCommits;
     private UiSettings ui = new();
     private StatusDocument? serviceStatus;
     private bool protectionEnabled;
@@ -1016,9 +1017,11 @@ public class MainViewModel : ObservableObject
     /// <summary>
     /// Writes policy.json (+ secrets.json, ui.json) and waits for the service to report the revision as applied.
     /// Returns false only when nothing could be saved; a service that is late is reported but the save stands.
+    /// After a failed save the screen goes back to what is stored.
     /// </summary>
     private async Task<bool> CommitAsync(bool throwOnSaveFailure = false)
     {
+        pendingCommits++;
         await commitGate.WaitAsync();
         try
         {
@@ -1040,7 +1043,9 @@ public class MainViewModel : ObservableObject
             catch (Exception ex)
             {
                 App.WriteCrashLog(ex);
-                ReportStatus($"보호 정책을 저장할 수 없습니다: {ex.Message}", NotificationSeverity.Error);
+                await ReturnToStoredPolicyAsync();
+                ReportStatus($"보호 정책을 저장하지 못했습니다. 잠금 해제 등 방금 변경한 내용은 적용되지 않았으니 잠시 후 다시 시도하세요. ({ex.Message})",
+                    NotificationSeverity.Error);
                 if (throwOnSaveFailure)
                 {
                     throw;
@@ -1072,7 +1077,30 @@ public class MainViewModel : ObservableObject
         }
         finally
         {
+            pendingCommits--;
             commitGate.Release();
+        }
+    }
+
+    private async Task ReturnToStoredPolicyAsync()
+    {
+        try
+        {
+            var stored = await Task.Run(() => (Policy: PolicyStore.LoadPolicy() ?? new PolicyDocument(),
+                Secrets: PolicyStore.LoadSecrets()));
+            // A newer change is waiting to be saved: it writes what is on screen, so leave that alone.
+            if (pendingCommits > 1) return;
+            policy = stored.Policy;
+            secrets = stored.Secrets;
+            ProtectionEnabled = LockRulesActive();
+            RefreshApps();
+            OnPropertyChanged(nameof(LockedAppCount));
+            OnPropertyChanged(nameof(HasAppPin));
+            OnPropertyChanged(nameof(EnableLaunchGate));
+        }
+        catch (Exception ex)
+        {
+            App.WriteCrashLog(ex);
         }
     }
 
