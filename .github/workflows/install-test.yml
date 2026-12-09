@@ -1,0 +1,327 @@
+name: Release installer test
+
+# Installs the published Setup.exe on a clean runner: a new install, and an upgrade over the previous release.
+# The installer's own dialogs are clicked by window messages. UAC and reboot are not covered.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - .github/workflows/install-test.yml
+
+permissions:
+  contents: read
+
+env:
+  NEW_TAG: v2.0.4
+  NEW_SHA256: 3c2c45b41e1f3ae8c18eff946f36e80a43918d7cb3155624a87bec4940ef3e84
+  OLD_TAG: v2.0.3
+  OLD_SHA256: b883ebb88fca386cc6288d2fc7f9be8aebe5c6806a54d3476f08827599226382
+  TEST_PIN: '482913'
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-2022]
+        scenario: [fresh, upgrade]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the published installers and check their SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($item in @(@($env:NEW_TAG, $env:NEW_SHA256), @($env:OLD_TAG, $env:OLD_SHA256))) {
+            $tag, $expected = $item
+            $dir = Join-Path $env:RUNNER_TEMP $tag
+            gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern Setup.exe --dir $dir
+            $actual = (Get-FileHash "$dir/Setup.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$tag $actual"
+            if ($actual -ne $expected) { throw "SHA-256 mismatch for $tag" }
+          }
+          "OS: $((Get-CimInstance Win32_OperatingSystem).Caption)"
+
+      - name: Prepare the test helpers
+        run: |
+          # Data seeder built from the repository's own settings code, so the files are what the app writes.
+          $work = Join-Path $env:RUNNER_TEMP 'seed'
+          New-Item -ItemType Directory $work | Out-Null
+          $sources = foreach ($name in 'ProductBrand', 'WapPaths', 'WapSecurity', 'PolicyModel', 'PinHash', 'PolicyStore') {
+            $file = Join-Path $work "$name.cs"
+            git show "$($env:OLD_TAG):src/Shared/$name.cs" | Set-Content -LiteralPath $file -Encoding utf8
+            $file
+          }
+          @'
+          using System;
+          using System.IO;
+          internal static class Seed
+          {
+              private static int Main(string[] args)
+              {
+                  string pin = args[1];
+                  if (args[0] == "write")
+                  {
+                      Directory.CreateDirectory(@"C:\wap-test");
+                      File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), @"C:\wap-test\standin.exe", true);
+                      var ui = new UiSettings();
+                      ui.IdleLockMinutes = 7;
+                      ui.CloseToBackground = true;
+                      PolicyStore.SaveUi(ui);
+                      var policy = new PolicyDocument();
+                      policy.EnableLaunchGate = true;
+                      var app = new AppPolicy();
+                      app.Id = "0123456789abcdef0123456789abcdef";
+                      app.Name = "Install test app";
+                      app.Path = @"C:\wap-test\standin.exe";
+                      app.ExecutableName = "standin.exe";
+                      app.Locked = true;
+                      app.LockedAtUtc = DateTime.UtcNow.ToString("o");
+                      policy.Apps.Add(app);
+                      var secrets = new SecretsDocument();
+                      secrets.AppPin = PinHash.Create(pin);
+                      Console.WriteLine("revision=" + PolicyStore.Save(policy, secrets));
+                      return 0;
+                  }
+                  var loaded = PolicyStore.LoadPolicy();
+                  var stored = PolicyStore.LoadSecrets();
+                  var settings = PolicyStore.LoadUi();
+                  bool right = PinHash.Verify(pin, stored.AppPin);
+                  bool wrong = PinHash.Verify("000000", stored.AppPin);
+                  Console.WriteLine("pinAccepted=" + right + " wrongPinAccepted=" + wrong + " idleLockMinutes=" +
+                      settings.IdleLockMinutes + " apps=" + loaded.Apps.Count + " locked=" + loaded.Apps[0].Locked +
+                      " revision=" + loaded.Revision);
+                  return right && !wrong && settings.IdleLockMinutes == 7 && loaded.Apps.Count == 1 && loaded.Apps[0].Locked ? 0 : 1;
+              }
+          }
+          '@ | Set-Content -LiteralPath (Join-Path $work 'Seed.cs') -Encoding utf8
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /reference:System.Runtime.Serialization.dll "/out:$work\seed.exe" $sources "$work\Seed.cs"
+          if ($LASTEXITCODE -ne 0) { throw 'seeder build failed' }
+
+          @'
+          using System;
+          using System.Collections.Generic;
+          using System.Runtime.InteropServices;
+          using System.Text;
+          public static class Dialogs
+          {
+              private delegate bool Proc(IntPtr window, IntPtr state);
+              [DllImport("user32.dll")] private static extern bool EnumWindows(Proc proc, IntPtr state);
+              [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr parent, Proc proc, IntPtr state);
+              [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+              [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+              [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr window, StringBuilder text, int count);
+              [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+              public static string Text(IntPtr window) { var text = new StringBuilder(4096); GetWindowText(window, text, text.Capacity); return text.ToString(); }
+              public static IntPtr[] Top(int processId)
+              {
+                  var found = new List<IntPtr>();
+                  EnumWindows(delegate(IntPtr window, IntPtr state) { uint owner; GetWindowThreadProcessId(window, out owner); if (owner == processId && IsWindowVisible(window)) found.Add(window); return true; }, IntPtr.Zero);
+                  return found.ToArray();
+              }
+              public static IntPtr[] Children(IntPtr parent)
+              {
+                  var found = new List<IntPtr>();
+                  EnumChildWindows(parent, delegate(IntPtr window, IntPtr state) { found.Add(window); return true; }, IntPtr.Zero);
+                  return found.ToArray();
+              }
+          }
+          '@ | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'Dialogs.cs') -Encoding utf8
+
+          @'
+          # Runs Setup.exe and answers its dialogs. Every dialog is printed with what was clicked.
+          param([string]$Setup, [string]$Arguments = '')
+          $ErrorActionPreference = 'Stop'
+          Add-Type -Path (Join-Path $env:RUNNER_TEMP 'Dialogs.cs')
+          $click = 0x00F5  # BM_CLICK
+          $start = @{ FilePath = $Setup; PassThru = $true }
+          if ($Arguments) { $start.ArgumentList = $Arguments }
+          $process = Start-Process @start
+          $null = $process.Handle
+          $deadline = (Get-Date).AddMinutes(8)
+          $handled = @{}
+          $failure = $null
+          while (-not $process.HasExited) {
+            if ((Get-Date) -gt $deadline) { $process.Kill(); throw 'Setup did not finish within 8 minutes' }
+            foreach ($window in [Dialogs]::Top($process.Id)) {
+              if ($handled.ContainsKey($window)) { continue }
+              $title = [Dialogs]::Text($window)
+              $children = @([Dialogs]::Children($window))
+              $texts = @($children | ForEach-Object { [Dialogs]::Text($_) } | Where-Object { $_ })
+              if (-not $texts) { continue }
+              $find = { param($label) $children | Where-Object { [Dialogs]::Text($_).Replace('&', '') -like $label } | Select-Object -First 1 }
+              $agree = & $find '*동의합니다*'
+              if ($agree) {
+                "DIALOG terms [$title] -> tick the consent box, then 설치"
+                [Dialogs]::PostMessage($agree, $click, 0, 0) | Out-Null
+                Start-Sleep -Milliseconds 800
+                [Dialogs]::PostMessage((& $find '설치'), $click, 0, 0) | Out-Null
+                $handled[$window] = $true
+                continue
+              }
+              $button = & $find '예*'
+              if (-not $button) { $button = & $find 'Yes' }
+              if (-not $button) { $button = & $find '확인' }
+              if (-not $button) { $button = & $find 'OK' }
+              if (-not $button) { continue }
+              $message = $texts -join ' | '
+              "DIALOG [$title] $message -> $([Dialogs]::Text($button))"
+              if ($message -like '*설치 실패*') { $failure = $message }
+              [Dialogs]::PostMessage($button, $click, 0, 0) | Out-Null
+              $handled[$window] = $true
+            }
+            Start-Sleep -Milliseconds 500
+          }
+          "Setup exit code: $($process.ExitCode)"
+          if ($failure) { throw $failure }
+          if ($process.ExitCode -ne 0) { throw "Setup exit code $($process.ExitCode)" }
+          '@ | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'run-setup.ps1') -Encoding utf8BOM
+
+          @'
+          # Checks an installation against the installer it came from.
+          param([string]$Setup, [string]$Version)
+          $ErrorActionPreference = 'Stop'
+          $install = Join-Path $env:ProgramFiles 'Windows App Protector'
+
+          $bytes = [IO.File]::ReadAllBytes($Setup)
+          $length = [BitConverter]::ToInt64($bytes, $bytes.Length - 16)
+          $stream = [IO.MemoryStream]::new($bytes, [int]($bytes.Length - 16 - $length), [int]$length)
+          Add-Type -AssemblyName System.IO.Compression
+          $zip = [IO.Compression.ZipArchive]::new($stream)
+          $sha = [Security.Cryptography.SHA256]::Create()
+          $bad = @()
+          $count = 0
+          foreach ($entry in $zip.Entries) {
+            if (-not $entry.Name) { continue }
+            $count++
+            $target = Join-Path $install $entry.FullName
+            if (-not (Test-Path -LiteralPath $target)) { $bad += "missing $($entry.FullName)"; continue }
+            $open = $entry.Open()
+            $expected = [Convert]::ToHexString($sha.ComputeHash($open))
+            $open.Dispose()
+            if ($expected -ne (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash) { $bad += "differs $($entry.FullName)" }
+          }
+          if ($bad) { throw "Installed files do not match the installer: $($bad -join '; ')" }
+          "files: $count of $count match the installer payload"
+
+          foreach ($name in 'WindowsAppProtector.WinUI.exe', 'WindowsAppProtector.Service.exe', 'WindowsAppProtector.Gate.exe', 'WindowsAppProtector.WindowAgent.exe') {
+            $info = (Get-Item -LiteralPath (Join-Path $install $name)).VersionInfo
+            "$name product $($info.ProductVersion) file $($info.FileVersion)"
+            if ($info.ProductVersion -ne $Version) { throw "$name is not $Version" }
+          }
+          $registry = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WindowsAppProtector'
+          "uninstall entry: $($registry.DisplayName) $($registry.DisplayVersion)"
+          if ($registry.DisplayVersion -ne $Version) { throw "Uninstall entry says $($registry.DisplayVersion)" }
+
+          Start-Sleep -Seconds 10
+          $service = Get-CimInstance Win32_Service -Filter "Name='WindowsAppProtectorService'"
+          if (-not $service) { throw 'Service is not registered' }
+          "service: $($service.State) start=$($service.StartMode) path=$($service.PathName)"
+          if ($service.State -ne 'Running' -or $service.StartMode -ne 'Auto') { throw 'Service is not running with automatic start' }
+          if ($service.PathName.Trim('"') -ne (Join-Path $install 'WindowsAppProtector.Service.exe')) { throw 'Service points elsewhere' }
+
+          $shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\App PIN Guard.lnk'
+          "start menu shortcut: $(Test-Path -LiteralPath $shortcut)"
+          if (-not (Test-Path -LiteralPath $shortcut)) { throw 'No Start menu shortcut' }
+          $ui = @(Get-Process WindowsAppProtector.WinUI -ErrorAction SilentlyContinue)
+          "app process started by the installer and still running: $($ui.Count -gt 0)"
+          if (-not $ui) { throw 'The app is not running after the install' }
+          '@ | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'check-install.ps1') -Encoding utf8BOM
+
+          @'
+          # The running service must pick up the stored policy: same revision applied, launch rule in place.
+          $ErrorActionPreference = 'Stop'
+          $data = Join-Path $env:ProgramData 'Windows App Protector'
+          $revision = (Get-Content "$data\policy.json" -Raw | ConvertFrom-Json).Revision
+          $status = $null
+          foreach ($i in 1..60) {
+            Start-Sleep -Seconds 1
+            try { $status = Get-Content "$data\Runtime\status.json" -Raw | ConvertFrom-Json } catch { continue }
+            if ($status.AppliedRevision -eq $revision) { break }
+          }
+          "service $($status.ServiceVersion): appliedRevision=$($status.AppliedRevision) policyRevision=$revision healthy=$($status.Healthy) policyError=$($status.PolicyError)"
+          if ($status.AppliedRevision -ne $revision) { throw 'The service did not apply the stored policy' }
+          if (-not $status.Healthy) { throw 'The service reports it is not healthy' }
+          if (-not (Test-Path "$data\Runtime\enforcement.txt")) { throw 'No enforcement.txt' }
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\standin.exe'
+          $rules = @(Get-Item $key -ErrorAction SilentlyContinue) + @(Get-ChildItem $key -ErrorAction SilentlyContinue)
+          $debuggers = @($rules | ForEach-Object { $_.GetValue('Debugger') } | Where-Object { $_ })
+          "launch rule: $($debuggers -join '; ')"
+          if (-not ($debuggers -like '*WindowsAppProtector.Gate.exe*')) { throw 'No launch rule for the locked app' }
+          '@ | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'check-policy.ps1') -Encoding utf8BOM
+
+      - name: New install of the new release
+        if: matrix.scenario == 'fresh'
+        run: |
+          $setup = "$env:RUNNER_TEMP\$env:NEW_TAG\Setup.exe"
+          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $setup
+          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $setup -Version $env:NEW_TAG.TrimStart('v')
+
+      - name: Store settings and a PIN, then check the service applies them
+        if: matrix.scenario == 'fresh'
+        run: |
+          & "$env:RUNNER_TEMP\seed\seed.exe" write $env:TEST_PIN
+          if ($LASTEXITCODE -ne 0) { throw 'seed failed' }
+          & "$env:RUNNER_TEMP\check-policy.ps1"
+          & "$env:RUNNER_TEMP\seed\seed.exe" check $env:TEST_PIN
+          if ($LASTEXITCODE -ne 0) { throw 'stored settings or PIN are wrong' }
+
+      - name: Install the previous release and store settings and a PIN
+        if: matrix.scenario == 'upgrade'
+        run: |
+          $setup = "$env:RUNNER_TEMP\$env:OLD_TAG\Setup.exe"
+          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $setup
+          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $setup -Version $env:OLD_TAG.TrimStart('v')
+          & "$env:RUNNER_TEMP\seed\seed.exe" write $env:TEST_PIN
+          if ($LASTEXITCODE -ne 0) { throw 'seed failed' }
+          & "$env:RUNNER_TEMP\check-policy.ps1"
+          $data = Join-Path $env:ProgramData 'Windows App Protector'
+          Get-FileHash "$data\policy.json", "$data\secrets.json", "$data\ui.json" -Algorithm SHA256 |
+            ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" } | Tee-Object "$env:RUNNER_TEMP\before.txt"
+
+      - name: Upgrade to the new release the way the in-app updater starts it
+        if: matrix.scenario == 'upgrade'
+        run: |
+          $setup = "$env:RUNNER_TEMP\$env:NEW_TAG\Setup.exe"
+          # The app passes its own process id and folder, and no flag that skips the consent dialog.
+          $app = Get-Process WindowsAppProtector.WinUI | Select-Object -First 1
+          $folder = Join-Path $env:ProgramFiles 'Windows App Protector'
+          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $setup -Arguments "--update-pid $($app.Id) --install-dir `"$folder`""
+          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $setup -Version $env:NEW_TAG.TrimStart('v')
+
+      - name: Settings and PIN survived the upgrade
+        if: matrix.scenario == 'upgrade'
+        run: |
+          $data = Join-Path $env:ProgramData 'Windows App Protector'
+          $after = Get-FileHash "$data\policy.json", "$data\secrets.json", "$data\ui.json" -Algorithm SHA256 |
+            ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
+          $before = Get-Content "$env:RUNNER_TEMP\before.txt"
+          foreach ($i in 0..2) { "before: $($before[$i])"; "after:  $($after[$i])" }
+          & "$env:RUNNER_TEMP\seed\seed.exe" check $env:TEST_PIN
+          if ($LASTEXITCODE -ne 0) { throw 'stored settings or PIN did not survive' }
+          if (Compare-Object $before $after) { throw 'A settings file changed during the upgrade' }
+          & "$env:RUNNER_TEMP\check-policy.ps1"
+
+      - name: Logs
+        if: always()
+        run: |
+          $logs = Join-Path $env:ProgramData 'Windows App Protector\Logs'
+          if (Test-Path $logs) {
+            foreach ($file in Get-ChildItem $logs -Filter *.log) {
+              "===== $($file.Name)"
+              Get-Content $file.FullName -Tail 40
+            }
+            $problems = Get-ChildItem $logs -Filter *.log | Select-String -Pattern 'FATAL|ERROR|exception|failed'
+            "problem lines: $(@($problems).Count)"
+            $problems | Select-Object -First 40 | ForEach-Object { "$($_.Filename): $($_.Line)" }
+          }
