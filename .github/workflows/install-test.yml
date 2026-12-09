@@ -286,8 +286,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'seed failed' }
           & "$env:RUNNER_TEMP\check-policy.ps1"
           $data = Join-Path $env:ProgramData 'Windows App Protector'
-          Get-FileHash "$data\policy.json", "$data\secrets.json", "$data\ui.json" -Algorithm SHA256 |
-            ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" } | Tee-Object "$env:RUNNER_TEMP\before.txt"
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\before" | Out-Null
+          Copy-Item "$data\policy.json", "$data\secrets.json", "$data\ui.json" "$env:RUNNER_TEMP\before"
 
       - name: Upgrade to the new release the way the in-app updater starts it
         if: matrix.scenario == 'upgrade'
@@ -303,13 +303,30 @@ jobs:
         if: matrix.scenario == 'upgrade'
         run: |
           $data = Join-Path $env:ProgramData 'Windows App Protector'
-          $after = Get-FileHash "$data\policy.json", "$data\secrets.json", "$data\ui.json" -Algorithm SHA256 |
-            ForEach-Object { "$(Split-Path $_.Path -Leaf) $($_.Hash)" }
-          $before = Get-Content "$env:RUNNER_TEMP\before.txt"
-          foreach ($i in 0..2) { "before: $($before[$i])"; "after:  $($after[$i])" }
+          # The new app saves once when it starts (it records the locked program's size and hash), so policy.json and
+          # ui.json may be rewritten. Every value stored before must still be there; secrets.json must not change.
+          function Flatten($value, $path) {
+            if ($value -is [System.Management.Automation.PSCustomObject]) {
+              foreach ($p in $value.PSObject.Properties) { Flatten $p.Value "$path.$($p.Name)" }
+            } elseif ($value -is [array]) {
+              "$path#count=$($value.Count)"
+              for ($i = 0; $i -lt $value.Count; $i++) { Flatten $value[$i] "$path[$i]" }
+            } else { "$path=$value" }
+          }
+          $lost = @()
+          foreach ($name in 'policy.json', 'secrets.json', 'ui.json') {
+            $old = @(Flatten (Get-Content "$env:RUNNER_TEMP\before\$name" -Raw | ConvertFrom-Json) $name)
+            $new = @(Flatten (Get-Content "$data\$name" -Raw | ConvertFrom-Json) $name)
+            $same = (Get-FileHash "$env:RUNNER_TEMP\before\$name").Hash -eq (Get-FileHash "$data\$name").Hash
+            "$name byte-identical: $same"
+            foreach ($line in $old | Where-Object { $_ -cnotin $new }) { if ($name -ne 'secrets.json') { "  before: $line" } }
+            foreach ($line in $new | Where-Object { $_ -cnotin $old }) { if ($name -ne 'secrets.json') { "  after:  $line" } }
+            $lost += $old | Where-Object { $_ -cnotin $new -and $_ -notmatch '^policy\.json\.(Revision|Apps\[0\]\.(FileSize|Sha256))=|#count=0$' }
+            if ($name -eq 'secrets.json' -and -not $same) { $lost += 'secrets.json changed' }
+          }
           & "$env:RUNNER_TEMP\seed\seed.exe" check $env:TEST_PIN
           if ($LASTEXITCODE -ne 0) { throw 'stored settings or PIN did not survive' }
-          if (Compare-Object $before $after) { throw 'A settings file changed during the upgrade' }
+          if ($lost) { throw "Values changed by the upgrade: $($lost -join '; ')" }
           & "$env:RUNNER_TEMP\check-policy.ps1"
 
       - name: Logs
