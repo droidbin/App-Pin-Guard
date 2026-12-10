@@ -31,6 +31,19 @@ public sealed class PolicyStoreWriteTests : IDisposable
         }
     }
 
+    // Its own thread, not the thread pool: a busy CI runner can keep a pool thread (and so the release)
+    // waiting for seconds, past the save's retry budget, which made these tests fail now and then.
+    private static Thread ReleaseLater(FileStream handle)
+    {
+        var release = new Thread(() =>
+        {
+            Thread.Sleep(250);
+            handle.Dispose();
+        }) { IsBackground = true };
+        release.Start();
+        return release;
+    }
+
     private static long Read(string path) => Path.GetFileName(path) switch
     {
         "policy.json" => PolicyStore.Read<PolicyDocument>(path)!.Revision,
@@ -42,22 +55,18 @@ public sealed class PolicyStoreWriteTests : IDisposable
     [InlineData("policy.json")]
     [InlineData("secrets.json")]
     [InlineData("ui.json")]
-    public async Task SaveSurvivesAShortLockByAnotherProgram(string name)
+    public void SaveSurvivesAShortLockByAnotherProgram(string name)
     {
         var path = Target(name);
         Write(path, 1);
 
         // A scanner-like handle: reading, without allowing the file to be replaced.
         var handle = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var release = Task.Run(async () =>
-        {
-            await Task.Delay(250);
-            handle.Dispose();
-        });
+        var release = ReleaseLater(handle);
 
         Write(path, 2);
 
-        await release;
+        release.Join();
         Assert.Equal(2, Read(path));
         Assert.Single(Directory.GetFiles(_directory));
     }
@@ -91,28 +100,26 @@ public sealed class PolicyStoreWriteTests : IDisposable
 
         Assert.Empty(failures.Distinct());
         Assert.Equal(7, Read(path));
-        Assert.Single(Directory.GetFiles(_directory));
+        // Racing replacements can make Windows leave its own "name~RFxxxx.TMP" copy; none of ours may stay.
+        Assert.DoesNotContain(Directory.GetFiles(_directory),
+            file => file != path && !Path.GetFileName(file).StartsWith(name + "~RF", StringComparison.Ordinal));
     }
 
     // enforcement.txt (service) and the window agent's journal are plain text swapped in the same way.
     [Theory]
     [InlineData("enforcement.txt")]
     [InlineData("hidden-windows.txt")]
-    public async Task TextFileSwapSurvivesAShortLock(string name)
+    public void TextFileSwapSurvivesAShortLock(string name)
     {
         var path = Target(name);
         File.WriteAllText(path, "old");
         File.WriteAllText(path + ".tmp", "new");
         var handle = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var release = Task.Run(async () =>
-        {
-            await Task.Delay(250);
-            handle.Dispose();
-        });
+        var release = ReleaseLater(handle);
 
         FileSwap.SwapIn(path + ".tmp", path);
 
-        await release;
+        release.Join();
         Assert.Equal("new", File.ReadAllText(path));
         Assert.Single(Directory.GetFiles(_directory));
     }

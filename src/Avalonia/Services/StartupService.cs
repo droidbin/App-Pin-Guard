@@ -9,6 +9,7 @@ public static class StartupService
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "Windows App Protector";
     private const string TaskName = "Windows App Protector";
+    private const string StagingPrefix = "WindowsAppProtector.Startup";
 
     public static void SetEnabled(bool enabled)
     {
@@ -45,7 +46,10 @@ public static class StartupService
     {
         // schtasks /SC ONLOGON defaults stop the task on battery power, kill it after 72 hours,
         // and run it at below-normal priority. Register from XML so the protector stays resident.
-        var xmlPath = Path.Combine(Path.GetTempPath(), $"wap-startup-{Guid.NewGuid():N}.xml");
+        // schtasks registers this file with administrator rights, so it is written where only SYSTEM and
+        // Administrators can change it (not the user's %TEMP%, where the task definition could be swapped).
+        var stagingDirectory = SecureStaging.CreateDirectory(StagingPrefix);
+        var xmlPath = Path.Combine(stagingDirectory, "startup-task.xml");
         try
         {
             File.WriteAllText(xmlPath, BuildStartupTaskXml(executablePath), System.Text.Encoding.Unicode);
@@ -60,7 +64,7 @@ public static class StartupService
         }
         finally
         {
-            try { File.Delete(xmlPath); } catch { }
+            try { Directory.Delete(stagingDirectory, recursive: true); } catch { }
         }
     }
 

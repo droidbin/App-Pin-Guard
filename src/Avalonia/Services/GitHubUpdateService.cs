@@ -12,6 +12,7 @@ public sealed class GitHubUpdateService
     private const string Owner = "droidbin";
     private const string Repository = "App-Pin-Guard";
     private const string ApiUrl = "https://api.github.com/repos/" + Owner + "/" + Repository + "/releases/latest";
+    internal const string UpdateStagingPrefix = "WindowsAppProtector.Update";
     private const string TokenEnvironmentVariable = "WINDOWS_APP_PROTECTOR_GITHUB_TOKEN";
     private static readonly HttpClient HttpClient = CreateHttpClient();
 
@@ -172,18 +173,11 @@ public sealed class GitHubUpdateService
         GitHubReleaseInfo release,
         CancellationToken cancellationToken = default)
     {
-        var updateDirectory = Path.Combine(
-            Path.GetTempPath(),
-            "WindowsAppProtector",
-            "Updates",
-            release.LatestVersion.ToString());
-
-        if (Directory.Exists(updateDirectory))
-        {
-            Directory.Delete(updateDirectory, recursive: true);
-        }
-
-        Directory.CreateDirectory(updateDirectory);
+        // The installer is verified here and then started with administrator rights, so it is downloaded into
+        // a folder only SYSTEM and Administrators can write, not the user's %TEMP%: unelevated code in the same
+        // account could otherwise replace it (or, for the zip asset, what is unpacked) after the hash check.
+        SecureStaging.DeleteStale(UpdateStagingPrefix, keep: string.Empty);
+        var updateDirectory = SecureStaging.CreateDirectory(UpdateStagingPrefix);
 
         var assetPath = Path.Combine(updateDirectory, release.AssetName);
         using (var response = await HttpClient.GetAsync(release.AssetDownloadUrl, cancellationToken))

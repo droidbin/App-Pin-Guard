@@ -1,15 +1,34 @@
 name: Release installer test
 
-# Installs the published Setup.exe on a clean runner: a new install, and an upgrade over the previous release.
+# Installs Setup.exe on a clean runner: a new install, and an upgrade over the previous release.
 # The installer's own dialogs are clicked by window messages. UAC and reboot are not covered.
+#
+# Which Setup.exe is tested:
+# - pull requests that change the installer or the code it ships: one built from the pull request ("build"),
+#   upgraded over the release named in NEW_TAG (keep NEW_TAG/NEW_SHA256 on the latest release);
+# - a published release: that release, upgraded over the release published before it ("release");
+# - a manual run: the releases named below ("published"), or a build when chosen.
 
 on:
   workflow_dispatch:
+    inputs:
+      installer:
+        description: Setup.exe to test
+        type: choice
+        options: [published, build]
+        default: published
+  release:
+    types: [published]
   pull_request:
     branches:
       - master
     paths:
       - .github/workflows/install-test.yml
+      - build_setup.ps1
+      - build_setup.bat
+      - build_distribution.ps1
+      - VERSION
+      - 'src/**'
 
 permissions:
   contents: read
@@ -20,9 +39,30 @@ env:
   OLD_TAG: v2.0.3
   OLD_SHA256: b883ebb88fca386cc6288d2fc7f9be8aebe5c6806a54d3476f08827599226382
   TEST_PIN: '482913'
+  MODE: ${{ github.event_name == 'pull_request' && 'build' || github.event_name == 'release' && 'release' || inputs.installer || 'published' }}
 
 jobs:
+  build:
+    if: github.event_name == 'pull_request' || inputs.installer == 'build'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build Setup.exe from this commit
+        shell: pwsh
+        run: ./build_distribution.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup-under-test
+          path: dist/installer/Setup.exe
+          if-no-files-found: error
+
   install:
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:
@@ -38,11 +78,46 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download the published installers and check their SHA-256
+      - name: Download the Setup.exe built from this commit
+        if: env.MODE == 'build'
+        uses: actions/download-artifact@v4
+        with:
+          name: setup-under-test
+          path: ${{ runner.temp }}/build
+
+      - name: Choose the installers and check their SHA-256
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          foreach ($item in @(@($env:NEW_TAG, $env:NEW_SHA256), @($env:OLD_TAG, $env:OLD_SHA256))) {
+          function Get-ReleaseDigest([string]$tag) {
+            $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" | ConvertFrom-Json
+            $digest = [string]($release.assets | Where-Object name -eq 'Setup.exe' | Select-Object -First 1).digest
+            if ($digest -notmatch '^sha256:[0-9a-f]{64}$') { throw "Release $tag has no SHA-256 digest for Setup.exe ($digest)" }
+            $digest.Substring(7)
+          }
+          $newTag, $newSha, $oldTag, $oldSha = $env:NEW_TAG, $env:NEW_SHA256, $env:OLD_TAG, $env:OLD_SHA256
+          switch ($env:MODE) {
+            'build' {
+              # The build is upgraded over the latest release named above.
+              $oldTag, $oldSha = $newTag, $newSha
+              $newTag = $null
+            }
+            'release' {
+              $newTag = $env:RELEASE_TAG
+              $newSha = Get-ReleaseDigest $newTag
+              $published = gh release list --repo $env:GITHUB_REPOSITORY --exclude-drafts --exclude-pre-releases --limit 50 --json tagName,publishedAt | ConvertFrom-Json
+              $current = $published | Where-Object tagName -eq $newTag | Select-Object -First 1
+              $previous = $published | Where-Object { $_.tagName -ne $newTag -and (-not $current -or $_.publishedAt -lt $current.publishedAt) } |
+                Sort-Object publishedAt -Descending | Select-Object -First 1
+              if (-not $previous) { throw "No release before $newTag to upgrade from" }
+              $oldTag = $previous.tagName
+              $oldSha = Get-ReleaseDigest $oldTag
+            }
+          }
+          $items = @(,@($oldTag, $oldSha))
+          if ($newTag) { $items += ,@($newTag, $newSha) }
+          foreach ($item in $items) {
             $tag, $expected = $item
             $dir = Join-Path $env:RUNNER_TEMP $tag
             gh release download $tag --repo $env:GITHUB_REPOSITORY --pattern Setup.exe --dir $dir
@@ -50,6 +125,19 @@ jobs:
             "$tag $actual"
             if ($actual -ne $expected) { throw "SHA-256 mismatch for $tag" }
           }
+          if ($newTag) {
+            $newSetup = "$env:RUNNER_TEMP\$newTag\Setup.exe"
+            $newVersion = $newTag.TrimStart('v')
+          } else {
+            $newSetup = "$env:RUNNER_TEMP\build\Setup.exe"
+            $newVersion = (Get-Content -Raw VERSION).Trim()
+            "build $((Get-FileHash $newSetup -Algorithm SHA256).Hash.ToLowerInvariant()) (version $newVersion)"
+          }
+          "NEW_SETUP=$newSetup" >> $env:GITHUB_ENV
+          "NEW_VERSION=$newVersion" >> $env:GITHUB_ENV
+          "FROM_TAG=$oldTag" >> $env:GITHUB_ENV
+          "FROM_SETUP=$env:RUNNER_TEMP\$oldTag\Setup.exe" >> $env:GITHUB_ENV
+          "FROM_VERSION=$($oldTag.TrimStart('v'))" >> $env:GITHUB_ENV
           "OS: $((Get-CimInstance Win32_OperatingSystem).Caption)"
 
       - name: Prepare the test helpers
@@ -59,7 +147,7 @@ jobs:
           New-Item -ItemType Directory $work | Out-Null
           $sources = foreach ($name in 'ProductBrand', 'WapPaths', 'WapSecurity', 'PolicyModel', 'PinHash', 'PolicyStore') {
             $file = Join-Path $work "$name.cs"
-            git show "$($env:OLD_TAG):src/Shared/$name.cs" | Set-Content -LiteralPath $file -Encoding utf8
+            git show "$($env:FROM_TAG):src/Shared/$name.cs" | Set-Content -LiteralPath $file -Encoding utf8
             $file
           }
           @'
@@ -140,9 +228,28 @@ jobs:
 
           @'
           # Runs Setup.exe and answers its dialogs. Every dialog is printed with what was clicked.
-          param([string]$Setup, [string]$Arguments = '')
+          # With -ExpectProtectedStaging it also checks, while Setup waits on a dialog, that it unpacks its payload
+          # into %SystemRoot%\Temp with only SYSTEM and Administrators allowed, and never into the user's %TEMP%.
+          param([string]$Setup, [string]$Arguments = '', [switch]$ExpectProtectedStaging)
           $ErrorActionPreference = 'Stop'
           Add-Type -Path (Join-Path $env:RUNNER_TEMP 'Dialogs.cs')
+          $trusted = @('S-1-5-18', 'S-1-5-32-544')
+          $staging = @{ Protected = 0; Problems = @() }
+          function Test-Staging {
+            foreach ($dir in Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'WindowsAppProtector.Setup.*' -ErrorAction SilentlyContinue) {
+              $staging.Problems += "payload unpacked in the user's TEMP: $($dir.FullName)"
+            }
+            foreach ($dir in Get-ChildItem (Join-Path $env:WINDIR 'Temp') -Directory -Filter 'WindowsAppProtector.Setup.*' -ErrorAction SilentlyContinue) {
+              $acl = Get-Acl -LiteralPath $dir.FullName
+              $owner = ([Security.Principal.NTAccount]$acl.Owner).Translate([Security.Principal.SecurityIdentifier]).Value
+              $others = @($acl.Access | Where-Object { $_.AccessControlType -eq 'Allow' } |
+                ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value } |
+                Where-Object { $_ -notin $trusted })
+              "STAGING $($dir.FullName) owner=$owner protected=$($acl.AreAccessRulesProtected) others=$($others -join ',')"
+              if ($acl.AreAccessRulesProtected -and -not $others -and $owner -in $trusted) { $staging.Protected++ }
+              else { $staging.Problems += "staging folder not protected: $($dir.FullName)" }
+            }
+          }
           $click = 0x00F5  # BM_CLICK
           $start = @{ FilePath = $Setup; PassThru = $true }
           if ($Arguments) { $start.ArgumentList = $Arguments }
@@ -159,6 +266,7 @@ jobs:
               $children = @([Dialogs]::Children($window))
               $texts = @($children | ForEach-Object { [Dialogs]::Text($_) } | Where-Object { $_ })
               if (-not $texts) { continue }
+              if ($ExpectProtectedStaging) { Test-Staging }
               $find = { param($label) $children | Where-Object { [Dialogs]::Text($_).Replace('&', '') -like $label } | Select-Object -First 1 }
               $agree = & $find '*동의합니다*'
               if ($agree) {
@@ -185,6 +293,13 @@ jobs:
           "Setup exit code: $($process.ExitCode)"
           if ($failure) { throw $failure }
           if ($process.ExitCode -ne 0) { throw "Setup exit code $($process.ExitCode)" }
+          if ($ExpectProtectedStaging) {
+            if ($staging.Problems) { throw ($staging.Problems -join '; ') }
+            if ($staging.Protected -eq 0) { throw 'No protected staging folder was seen while Setup ran' }
+            $left = @(Get-ChildItem (Join-Path $env:WINDIR 'Temp') -Directory -Filter 'WindowsAppProtector.Setup.*' -ErrorAction SilentlyContinue)
+            if ($left) { throw "Setup left its staging folder behind: $($left.FullName -join ', ')" }
+            "staging: protected folder seen $($staging.Protected) time(s), removed afterwards, nothing in the user's TEMP"
+          }
           '@ | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'run-setup.ps1') -Encoding utf8BOM
 
           @'
@@ -263,9 +378,8 @@ jobs:
       - name: New install of the new release
         if: matrix.scenario == 'fresh'
         run: |
-          $setup = "$env:RUNNER_TEMP\$env:NEW_TAG\Setup.exe"
-          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $setup
-          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $setup -Version $env:NEW_TAG.TrimStart('v')
+          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $env:NEW_SETUP -ExpectProtectedStaging:($env:MODE -eq 'build')
+          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $env:NEW_SETUP -Version $env:NEW_VERSION
 
       - name: Store settings and a PIN, then check the service applies them
         if: matrix.scenario == 'fresh'
@@ -279,9 +393,8 @@ jobs:
       - name: Install the previous release and store settings and a PIN
         if: matrix.scenario == 'upgrade'
         run: |
-          $setup = "$env:RUNNER_TEMP\$env:OLD_TAG\Setup.exe"
-          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $setup
-          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $setup -Version $env:OLD_TAG.TrimStart('v')
+          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $env:FROM_SETUP
+          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $env:FROM_SETUP -Version $env:FROM_VERSION
           & "$env:RUNNER_TEMP\seed\seed.exe" write $env:TEST_PIN
           if ($LASTEXITCODE -ne 0) { throw 'seed failed' }
           & "$env:RUNNER_TEMP\check-policy.ps1"
@@ -292,12 +405,11 @@ jobs:
       - name: Upgrade to the new release the way the in-app updater starts it
         if: matrix.scenario == 'upgrade'
         run: |
-          $setup = "$env:RUNNER_TEMP\$env:NEW_TAG\Setup.exe"
           # The app passes its own process id and folder, and no flag that skips the consent dialog.
           $app = Get-Process WindowsAppProtector.WinUI | Select-Object -First 1
           $folder = Join-Path $env:ProgramFiles 'Windows App Protector'
-          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $setup -Arguments "--update-pid $($app.Id) --install-dir `"$folder`""
-          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $setup -Version $env:NEW_TAG.TrimStart('v')
+          & "$env:RUNNER_TEMP\run-setup.ps1" -Setup $env:NEW_SETUP -Arguments "--update-pid $($app.Id) --install-dir `"$folder`"" -ExpectProtectedStaging:($env:MODE -eq 'build')
+          & "$env:RUNNER_TEMP\check-install.ps1" -Setup $env:NEW_SETUP -Version $env:NEW_VERSION
 
       - name: Settings and PIN survived the upgrade
         if: matrix.scenario == 'upgrade'

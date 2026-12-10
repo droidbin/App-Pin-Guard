@@ -72,7 +72,7 @@ $serviceSources = @(Get-ChildItem -LiteralPath (Join-Path $root "src\Service") -
     (Get-SharedSources @("ProductBrand", "WapPaths", "WapLog", "PolicyModel", "PolicyStore", "FileSwap", "PolicyRules", "PinHash", "GateSpool", "StatusModel", "EnforcementFile", "LegacyMigration", "WapSecurity"))
 $gateShared = Get-SharedSources @("ProductBrand", "WapPaths", "WapLog", "GateSpool", "WapSecurity", "EnforcementFile", "WindowResolver")
 $agentShared = Get-SharedSources @("FileSwap", "WapPaths", "WapLog", "WapSecurity", "EnforcementFile", "WindowResolver")
-$setupShared = Get-SharedSources @("ProductBrand", "WapPaths")
+$setupShared = Get-SharedSources @("ProductBrand", "WapPaths", "WapSecurity", "SecureStaging")
 $agentSource = Join-Path $root "src\WindowAgent\Program.cs"
 $gateSource = Join-Path $root "src\LaunchGate\Program.cs"
 $gateThemeSource = Join-Path $root "src\LaunchGate\GateTheme.cs"
