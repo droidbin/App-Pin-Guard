@@ -22,6 +22,8 @@ internal static class Setup
     private const string ServiceExeName = "WindowsAppProtector.Service.exe";
     private const string ServiceName = "WindowsAppProtectorService";
     private const string UninstallRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\WindowsAppProtector";
+    private const string StagingPrefix = "WindowsAppProtector.Setup";
+    private const string UpdateStagingPrefix = "WindowsAppProtector.Update";
     private const int DialogResultYes = 6;
     private const uint MessageBoxInformation = 0x00000040;
     private const uint MessageBoxError = 0x00000010;
@@ -50,8 +52,12 @@ internal static class Setup
             }
 
             // Validate and unpack the new payload before removing a working installation.
-            stagingDir = Path.Combine(Path.GetTempPath(), "WindowsAppProtector.Setup." + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(stagingDir);
+            // The payload is unpacked, test-run and copied from here with administrator rights, so it must not be
+            // the user's %TEMP%: unelevated code in the same account could swap a file in between.
+            SecureStaging.DeleteStale(StagingPrefix, null);
+            // Earlier in-app update downloads, except the one this Setup.exe may be running from.
+            SecureStaging.DeleteStale(UpdateStagingPrefix, Assembly.GetExecutingAssembly().Location);
+            stagingDir = SecureStaging.CreateDirectory(StagingPrefix);
             string zipPath = Path.Combine(stagingDir, "payload.zip");
             string payloadDir = Path.Combine(stagingDir, "payload");
             ExtractEmbeddedPayload(zipPath);

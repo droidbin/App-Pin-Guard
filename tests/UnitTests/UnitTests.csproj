@@ -30,6 +30,7 @@
     <Compile Include="../../src/Service/UnlockTable.cs" Link="UnlockTable.cs" />
     <Compile Include="../../src/Shared/WapPaths.cs" Link="WapPaths.cs" />
     <Compile Include="../../src/Shared/WapSecurity.cs" Link="WapSecurity.cs" />
+    <Compile Include="../../src/Shared/SecureStaging.cs" Link="SecureStaging.cs" />
     <Compile Include="../../src/Avalonia/Services/GitHubUpdateService.cs" Link="GitHubUpdateService.cs" />
     <Compile Include="../../src/Avalonia/Services/StartupService.cs" Link="StartupService.cs" />
   </ItemGroup>
