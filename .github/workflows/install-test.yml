@@ -34,10 +34,10 @@ permissions:
   contents: read
 
 env:
-  NEW_TAG: v2.0.4
-  NEW_SHA256: 3c2c45b41e1f3ae8c18eff946f36e80a43918d7cb3155624a87bec4940ef3e84
-  OLD_TAG: v2.0.3
-  OLD_SHA256: b883ebb88fca386cc6288d2fc7f9be8aebe5c6806a54d3476f08827599226382
+  NEW_TAG: v2.0.6
+  NEW_SHA256: b8d125caa9939f1a3428771d6f93aa5b4ee6ad2f9699596b8075489e3c1def35
+  OLD_TAG: v2.0.4
+  OLD_SHA256: 3c2c45b41e1f3ae8c18eff946f36e80a43918d7cb3155624a87bec4940ef3e84
   TEST_PIN: '482913'
   MODE: ${{ github.event_name == 'pull_request' && 'build' || github.event_name == 'release' && 'release' || inputs.installer || 'published' }}
 
