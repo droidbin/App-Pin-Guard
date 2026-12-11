@@ -104,6 +104,11 @@ public partial class SettingsPage : UserControl
         _viewModel?.ToggleLicenseExpanded();
     }
 
+    private void OnClearActivityFiltersClick(object? sender, RoutedEventArgs e)
+    {
+        _viewModel?.ClearActivityFilters();
+    }
+
     private async void OnInstallUpdateClick(object? sender, RoutedEventArgs e)
     {
         if (_viewModel is not null)

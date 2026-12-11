@@ -1196,23 +1196,17 @@ public class MainViewModel : ObservableObject
         {
             foreach (var entry in serviceStatus.ActivityEvents)
             {
-                var badge = entry.EventType switch
-                {
-                    ActivityEvent.EventUnlocked => "잠금 해제",
-                    ActivityEvent.EventRelocked => "다시 잠금",
-                    ActivityEvent.EventBlocked => "차단됨",
-                    ActivityEvent.EventTamper => "변조 감지",
-                    ActivityEvent.EventRateLimited => "시도 제한",
-                    _ => string.IsNullOrWhiteSpace(entry.EventType) ? "활동" : entry.EventType,
-                };
-                var appName = string.IsNullOrWhiteSpace(entry.AppName) ? "전체 / 시스템" : entry.AppName;
-                var detail = entry.Detail ?? string.Empty;
+                DateTime? local = ActivityFormatter.TryParseLocal(entry.AtUtc, out var parsed) ? parsed : null;
+                var detail = ActivityFormatter.Detail(entry.EventType, entry.Detail);
                 RecentActivities.Add(new ActivityEventViewModel(
-                    FormatLocal(entry.AtUtc),
-                    badge,
-                    appName,
+                    local is null ? entry.AtUtc ?? string.Empty : ActivityFormatter.TimeText(local.Value),
+                    ActivityFormatter.Label(entry.EventType),
+                    ActivityFormatter.AppName(entry.AppName),
                     detail,
-                    !string.IsNullOrWhiteSpace(detail)));
+                    detail.Length > 0,
+                    entry.EventType ?? string.Empty,
+                    ActivityFormatter.Tone(entry.EventType),
+                    local));
             }
         }
 

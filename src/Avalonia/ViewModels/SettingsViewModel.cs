@@ -10,7 +10,33 @@ public sealed record ActivityEventViewModel(
     string EventBadge,
     string AppNameText,
     string DetailText,
-    bool HasDetail);
+    bool HasDetail,
+    string EventType,
+    string Tone,
+    DateTime? LocalTime)
+{
+    public bool IsSuccess => Tone == ActivityFormatter.ToneSuccess;
+
+    public bool IsLock => Tone == ActivityFormatter.ToneLock;
+
+    public bool IsWarning => Tone == ActivityFormatter.ToneWarning;
+
+    public bool IsDanger => Tone == ActivityFormatter.ToneDanger;
+
+    public bool IsNeutral => Tone == ActivityFormatter.ToneNeutral;
+}
+
+// One day of the activity timeline: 오늘 / 어제 / "12월 9일 (수)".
+public sealed record ActivityDayGroupViewModel(string Header, IReadOnlyList<ActivityEventViewModel> Items)
+{
+    public string CountText => $"{Items.Count}건";
+}
+
+// A choice in the activity type or app filter; Value null means "all".
+public sealed record ActivityFilterOption(string Label, string? Value)
+{
+    public override string ToString() => Label;
+}
 
 public sealed record IdleLockOption(string Label, int Minutes)
 {
@@ -28,6 +54,10 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private readonly Func<GitHubReleaseInfo, Task> _installUpdateAsync;
     private readonly string _currentVersionText;
     private readonly SemaphoreSlim _saveLock = new(1, 1);
+    private ActivityFilterOption _selectedActivityTypeFilter;
+    private ActivityFilterOption _selectedActivityAppFilter;
+    private string _activitySummaryText = string.Empty;
+    private bool _isRebuildingActivityFilters;
 
     private bool _isSynchronizing;
     private bool _disposed;
@@ -72,8 +102,16 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             DefaultIdleLockPresets.Select(CreateIdleLockOption));
         _selectedIdleLockOption = IdleLockOptions[2]; // 10분
 
+        ActivityTypeFilters = new ObservableCollection<ActivityFilterOption>(
+            new[] { AllActivityTypes }.Concat(ActivityFormatter.KnownEventTypes
+                .Select(type => new ActivityFilterOption(ActivityFormatter.Label(type), type))));
+        _selectedActivityTypeFilter = AllActivityTypes;
+        _selectedActivityAppFilter = AllActivityApps;
+        ActivityAppFilters = new ObservableCollection<ActivityFilterOption> { AllActivityApps };
+
         _mainViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
         SyncFromMainViewModel();
+        RebuildActivityView();
     }
 
     public ObservableCollection<IdleLockOption> IdleLockOptions { get; }
@@ -137,6 +175,118 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     public bool HasRecentActivities => _mainViewModel.HasRecentActivities;
 
     public bool HasNoRecentActivities => _mainViewModel.HasNoRecentActivities;
+
+    // ---- 최근 활동 기록: summary, filters and the day timeline ----
+
+    private static readonly ActivityFilterOption AllActivityTypes = new("모든 유형", null);
+    private static readonly ActivityFilterOption AllActivityApps = new("모든 앱", null);
+
+    public ObservableCollection<ActivityFilterOption> ActivityTypeFilters { get; }
+
+    public ObservableCollection<ActivityFilterOption> ActivityAppFilters { get; }
+
+    public ObservableCollection<ActivityDayGroupViewModel> ActivityGroups { get; } = new();
+
+    public ActivityFilterOption SelectedActivityTypeFilter
+    {
+        get => _selectedActivityTypeFilter;
+        set
+        {
+            // A ComboBox whose list is being rebuilt sends null; keep the choice.
+            if (value is null || _isRebuildingActivityFilters) return;
+            if (SetProperty(ref _selectedActivityTypeFilter, value)) RebuildActivityView();
+        }
+    }
+
+    public ActivityFilterOption SelectedActivityAppFilter
+    {
+        get => _selectedActivityAppFilter;
+        set
+        {
+            if (value is null || _isRebuildingActivityFilters) return;
+            if (SetProperty(ref _selectedActivityAppFilter, value)) RebuildActivityView();
+        }
+    }
+
+    public string ActivitySummaryText
+    {
+        get => _activitySummaryText;
+        private set => SetProperty(ref _activitySummaryText, value);
+    }
+
+    public bool HasFilteredActivities => ActivityGroups.Count > 0;
+
+    // There are records, but none match the filters.
+    public bool HasNoFilterMatch => HasRecentActivities && ActivityGroups.Count == 0;
+
+    public bool IsActivityFiltered => _selectedActivityTypeFilter.Value is not null || _selectedActivityAppFilter.Value is not null;
+
+    public void ClearActivityFilters()
+    {
+        _selectedActivityTypeFilter = AllActivityTypes;
+        _selectedActivityAppFilter = AllActivityApps;
+        OnPropertyChanged(nameof(SelectedActivityTypeFilter));
+        OnPropertyChanged(nameof(SelectedActivityAppFilter));
+        RebuildActivityView();
+    }
+
+    private void RebuildActivityView()
+    {
+        var all = _mainViewModel.RecentActivities.ToList();
+
+        // App choices follow the records; keep the chosen app while it is still there.
+        _isRebuildingActivityFilters = true;
+        try
+        {
+            var apps = all.Select(item => item.AppNameText).Distinct(StringComparer.CurrentCultureIgnoreCase)
+                .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            ActivityAppFilters.Clear();
+            ActivityAppFilters.Add(AllActivityApps);
+            foreach (var name in apps) ActivityAppFilters.Add(new ActivityFilterOption(name, name));
+            var keep = ActivityAppFilters.FirstOrDefault(option => option.Value is not null &&
+                string.Equals(option.Value, _selectedActivityAppFilter.Value, StringComparison.CurrentCultureIgnoreCase));
+            _selectedActivityAppFilter = keep ?? AllActivityApps;
+            var keepType = ActivityTypeFilters.FirstOrDefault(option => option.Value == _selectedActivityTypeFilter.Value);
+            _selectedActivityTypeFilter = keepType ?? AllActivityTypes;
+        }
+        finally
+        {
+            _isRebuildingActivityFilters = false;
+        }
+
+        OnPropertyChanged(nameof(SelectedActivityAppFilter));
+        OnPropertyChanged(nameof(SelectedActivityTypeFilter));
+
+        string? type = _selectedActivityTypeFilter.Value;
+        string? app = _selectedActivityAppFilter.Value;
+        var filtered = all.Where(item =>
+                (type is null || item.EventType == type) &&
+                (app is null || string.Equals(item.AppNameText, app, StringComparison.CurrentCultureIgnoreCase)))
+            .ToList();
+
+        var today = DateTime.Now;
+        ActivityGroups.Clear();
+        foreach (var day in filtered.Where(item => item.LocalTime is not null)
+                     .GroupBy(item => item.LocalTime!.Value.Date)
+                     .OrderByDescending(group => group.Key))
+        {
+            ActivityGroups.Add(new ActivityDayGroupViewModel(
+                ActivityFormatter.DayLabel(day.Key, today),
+                day.OrderByDescending(item => item.LocalTime).ToList()));
+        }
+
+        var undated = filtered.Where(item => item.LocalTime is null).ToList();
+        if (undated.Count > 0) ActivityGroups.Add(new ActivityDayGroupViewModel("날짜 미상", undated));
+
+        string summary = ActivityFormatter.Summary(filtered.Select(item => (string?)item.EventType));
+        ActivitySummaryText = filtered.Count == all.Count || all.Count == 0
+            ? summary
+            : $"{summary} · 전체 {all.Count}건 중";
+
+        OnPropertyChanged(nameof(HasFilteredActivities));
+        OnPropertyChanged(nameof(HasNoFilterMatch));
+        OnPropertyChanged(nameof(IsActivityFiltered));
+    }
 
     public string PinMessage
     {
@@ -624,6 +774,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             or nameof(MainViewModel.HasNoRecentActivities))
         {
             OnPropertyChanged(e.PropertyName);
+            // MainViewModel raises these once it has refilled RecentActivities.
+            if (e.PropertyName == nameof(MainViewModel.HasRecentActivities)) RebuildActivityView();
         }
         else if (e.PropertyName is nameof(MainViewModel.HotkeyValidationMessage)
             or nameof(MainViewModel.CanSaveHotkeys))

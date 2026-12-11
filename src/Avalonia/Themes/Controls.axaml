@@ -650,4 +650,42 @@
     <Style Selector="Button.Primary TextBlock, Button.accent TextBlock">
         <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
     </Style>
+
+    <!-- 최근 활동 기록 시맨틱 배지: 해제=성공, 다시 잠금=잠금색, 시도 제한=경고, 차단·변조=위험 -->
+    <Style Selector="Border.activity-badge">
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="MinWidth" Value="64" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge > TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge.success">
+        <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge.success > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge.lock">
+        <Setter Property="Background" Value="{DynamicResource LatchSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge.lock > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource LatchBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge.warning">
+        <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge.warning > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge.danger">
+        <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
+    </Style>
+    <Style Selector="Border.activity-badge.danger > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
 </Styles>

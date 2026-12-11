@@ -65,6 +65,25 @@ internal sealed class EnforcementData
         return false;
     }
 
+    // False when every one of the apps is unlocked for this user session or no longer locked at all, so a PIN prompt
+    // for them can close itself. An app absent from the file only counts as "no longer locked" once it has been seen
+    // locked (lock hours ended, lock removed): seenLocked carries that across reads.
+    internal bool AnyStillLocked(int session, string sid, IList<string> appIds, ref bool seenLocked)
+    {
+        bool anyLocked = false;
+        foreach (string appId in appIds)
+        {
+            if (IsUnlocked(session, sid, appId)) continue;
+            if (FindApp(appId) != null)
+            {
+                seenLocked = true;
+                anyLocked = true;
+            }
+            else if (!seenLocked) anyLocked = true;
+        }
+        return anyLocked;
+    }
+
     internal EnforcementApp FindApp(string appId)
     {
         foreach (EnforcementApp app in Apps)

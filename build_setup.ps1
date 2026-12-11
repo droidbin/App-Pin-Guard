@@ -70,7 +70,7 @@ function Get-SharedSources([string[]]$names) { $names | ForEach-Object { Join-Pa
 $productBrandSource = Join-Path $root "src\Shared\ProductBrand.cs"
 $serviceSources = @(Get-ChildItem -LiteralPath (Join-Path $root "src\Service") -Filter *.cs | ForEach-Object { $_.FullName }) +
     (Get-SharedSources @("ProductBrand", "WapPaths", "WapLog", "PolicyModel", "PolicyStore", "FileSwap", "PolicyRules", "PinHash", "GateSpool", "StatusModel", "EnforcementFile", "LegacyMigration", "WapSecurity"))
-$gateShared = Get-SharedSources @("ProductBrand", "WapPaths", "WapLog", "GateSpool", "WapSecurity", "EnforcementFile", "WindowResolver")
+$gateShared = Get-SharedSources @("ProductBrand", "WapPaths", "WapLog", "GateSpool", "WapSecurity", "EnforcementFile", "EnforcementSignal", "WindowResolver")
 $agentShared = Get-SharedSources @("FileSwap", "WapPaths", "WapLog", "WapSecurity", "EnforcementFile", "WindowResolver")
 $setupShared = Get-SharedSources @("ProductBrand", "WapPaths", "WapSecurity", "SecureStaging")
 $agentSource = Join-Path $root "src\WindowAgent\Program.cs"

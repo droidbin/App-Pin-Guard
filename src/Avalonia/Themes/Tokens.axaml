@@ -82,6 +82,10 @@
             <SolidColorBrush x:Key="ControlNeutralPressedBrush" Color="#A6B1C2" />
             <SolidColorBrush x:Key="ControlKnobOffBrush" Color="#5B6676" />
             <SolidColorBrush x:Key="DangerSubtleBrush" Color="#FDECEC" />
+            <SolidColorBrush x:Key="SuccessBrush" Color="#1E6B3A" />
+            <SolidColorBrush x:Key="SuccessSubtleBrush" Color="#E3F3E8" />
+            <SolidColorBrush x:Key="WarningBrush" Color="#8A4B00" />
+            <SolidColorBrush x:Key="WarningSubtleBrush" Color="#FDF0DC" />
             <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
         </ResourceDictionary>
 
@@ -119,6 +123,10 @@
             <SolidColorBrush x:Key="ControlNeutralPressedBrush" Color="#657082" />
             <SolidColorBrush x:Key="ControlKnobOffBrush" Color="#C4CDD8" />
             <SolidColorBrush x:Key="DangerSubtleBrush" Color="#3D1E1D" />
+            <SolidColorBrush x:Key="SuccessBrush" Color="#7FD69A" />
+            <SolidColorBrush x:Key="SuccessSubtleBrush" Color="#1D3325" />
+            <SolidColorBrush x:Key="WarningBrush" Color="#F2B866" />
+            <SolidColorBrush x:Key="WarningSubtleBrush" Color="#3A2C17" />
             <SolidColorBrush x:Key="TransparentBrush" Color="#00000000" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
