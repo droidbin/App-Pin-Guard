@@ -206,6 +206,7 @@ internal sealed class UiSettings
         CloseToBackground = true;
         StartWithWindows = false;
         UpdateChannel = string.Empty;
+        Language = string.Empty;
         IdleLockMinutes = 10;
         UnlockMinutes = 10;
         UnlockUntil = string.Empty;
@@ -217,6 +218,8 @@ internal sealed class UiSettings
     [DataMember] public bool StartWithWindows { get; set; }
     // "stable" | "beta" | empty (unset: prerelease builds follow beta, others stable)
     [DataMember] public string UpdateChannel { get; set; }
+    // "ko" | "en" | empty (follow the OS UI language)
+    [DataMember] public string Language { get; set; }
     [DataMember] public int IdleLockMinutes { get; set; }
     [DataMember] public int UnlockMinutes { get; set; }
     [DataMember] public string UnlockUntil { get; set; }

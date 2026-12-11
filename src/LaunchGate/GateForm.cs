@@ -56,7 +56,7 @@ internal sealed class GateForm : Form
             _groupNames.AddRange(groupNames);
             int rows = Math.Min(_groupNames.Count, GroupMaxRows) + (_groupNames.Count > GroupMaxRows ? 1 : 0);
             _groupExtra = rows * GroupRowHeight + 12;
-            _appName = _groupNames.Count + "개 앱 잠금 해제";
+            _appName = UiLanguage.T(_groupNames.Count + "개 앱 잠금 해제", "Unlock " + _groupNames.Count + " apps");
         }
         _appIcon = LoadAppIcon(appPath, out _ownsAppIcon);
         LoadCustomFont();
@@ -85,15 +85,15 @@ internal sealed class GateForm : Form
         _pinPanel.TabIndex = 0;
 
         _cancelButton = new GateButton(_theme, _buttonFont, isPrimary: false, cornerRadius: ControlCornerRadius);
-        _cancelButton.Text = "취소";
-        _cancelButton.AccessibleName = "취소";
+        _cancelButton.Text = UiLanguage.T("취소", "Cancel");
+        _cancelButton.AccessibleName = UiLanguage.T("취소", "Cancel");
         _cancelButton.DialogResult = DialogResult.Cancel;
         _cancelButton.Bounds = new Rectangle(208, 192 + _groupExtra, 96, 40);
         _cancelButton.TabIndex = 2;
 
         _openButton = new GateButton(_theme, _buttonFont, isPrimary: true, cornerRadius: ControlCornerRadius);
-        _openButton.Text = "열기";
-        _openButton.AccessibleName = "열기";
+        _openButton.Text = UiLanguage.T("열기", "Open");
+        _openButton.AccessibleName = UiLanguage.T("열기", "Open");
         _openButton.Click += OnOpenButtonClick;
         _openButton.Bounds = new Rectangle(316, 192 + _groupExtra, 96, 40);
         _openButton.TabIndex = 1;
@@ -219,7 +219,9 @@ internal sealed class GateForm : Form
             titleFormat.Trimming = StringTrimming.EllipsisCharacter;
             titleFormat.LineAlignment = StringAlignment.Center;
             g.DrawString(_appName, _titleFont, titleBrush, textArea, titleFormat);
-            g.DrawString(_groupNames.Count > 1 ? "PIN 한 번으로 아래 앱을 모두 엽니다" : "잠긴 앱입니다",
+            g.DrawString(_groupNames.Count > 1
+                ? UiLanguage.T("PIN 한 번으로 아래 앱을 모두 엽니다", "One PIN opens all the apps below")
+                : UiLanguage.T("잠긴 앱입니다", "This app is locked"),
                 _subtitleFont, subtitleBrush, subtitleArea, titleFormat);
 
             // The apps this PIN opens together.
@@ -232,7 +234,7 @@ internal sealed class GateForm : Form
             if (_groupNames.Count > shown)
             {
                 var row = new RectangleF(40f, 92f + shown * GroupRowHeight, 372f, GroupRowHeight);
-                g.DrawString("외 " + (_groupNames.Count - shown) + "개", _subtitleFont, subtitleBrush, row, titleFormat);
+                g.DrawString(UiLanguage.T("외 " + (_groupNames.Count - shown) + "개", "+ " + (_groupNames.Count - shown) + " more"), _subtitleFont, subtitleBrush, row, titleFormat);
             }
         }
     }
@@ -453,7 +455,7 @@ internal sealed class GateForm : Form
             _textBox.BorderStyle = BorderStyle.None;
             _textBox.MaxLength = 32;
             _textBox.UseSystemPasswordChar = true;
-            _textBox.AccessibleName = "실행 PIN";
+            _textBox.AccessibleName = UiLanguage.T("실행 PIN", "Launch PIN");
             _textBox.Font = inputFont;
             _textBox.BackColor = theme.Surface;
             _textBox.ForeColor = theme.Ink;
