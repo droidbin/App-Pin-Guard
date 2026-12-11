@@ -389,31 +389,39 @@ internal static class Gate
         GateResponse capturedResponse = null;
         Exception capturedError = null;
 
+        bool submitting = false;
+
         using (var form = new GateForm(appPath, groupNames))
         using (var watcher = new System.Windows.Forms.Timer { Interval = 500 })
         {
+            // Closes the prompt by itself when the app(s) were unlocked some other way ("unlock all", another
+            // prompt, another route). Never while a PIN is being verified: the approved prompt closes itself.
+            Action<string> checkReleased = delegate(string via)
+            {
+                if (released || submitting || form.IsDisposed) return;
+                if (IsStillLocked(appIds, ref seenLocked)) return;
+                released = true;
+                watcher.Stop();
+                GateLog.Info("gate.prompt.released", "via=" + via, "apps=" + appIds.Count);
+                form.Finish(DialogResult.Abort);
+            };
             form.Shown += delegate
             {
                 foreach (string id in appIds) SetProp(form.Handle, PromptProperty(id), new IntPtr(1));
+                // A change signalled before the window existed was dropped: look once now.
+                checkReleased("shown");
             };
             form.FormClosing += delegate
             {
                 foreach (string id in appIds) RemoveProp(form.Handle, PromptProperty(id));
             };
-            // Closes the prompt by itself when the app(s) were unlocked some other way (another prompt, another route).
-            watcher.Tick += delegate
-            {
-                if (!IsStillLocked(appIds, ref seenLocked))
-                {
-                    released = true;
-                    watcher.Stop();
-                    form.Finish(DialogResult.Abort);
-                }
-            };
+            // Fallback: the service signal can be missed (event not openable, service restarting).
+            watcher.Tick += delegate { checkReleased("poll"); };
             // Keep the PIN window open while verifying and waiting for the app window so Gate retains the
             // foreground right until SetForegroundWindow succeeds on the app window (design section 8.2).
             form.SubmitHandler = delegate(GateForm promptForm)
             {
+                submitting = true;
                 watcher.Stop();
                 string pin = promptForm.PinText;
                 if (string.IsNullOrWhiteSpace(pin))
@@ -459,9 +467,23 @@ internal static class Gate
                     catch (InvalidOperationException) { }
                 });
             };
-            watcher.Start();
-            form.ShowDialog();
-            watcher.Stop();
+            using (var signal = new EnforcementSignal(WapPaths.EnforcementChangedEvent, delegate
+                {
+                    // Runs on the signal thread: hop to the prompt's thread, which owns the window and the state.
+                    try
+                    {
+                        if (form.IsHandleCreated && !form.IsDisposed)
+                            form.BeginInvoke(new MethodInvoker(delegate { checkReleased("signal"); }));
+                    }
+                    catch (ObjectDisposedException) { }
+                    catch (InvalidOperationException) { }
+                }, delegate(Exception ex) { GateLog.Exception("gate.signal.failed", ex); }))
+            {
+                watcher.Start();
+                signal.Start();
+                form.ShowDialog();
+                watcher.Stop();
+            }
             response = capturedResponse;
             error = capturedError;
             if (released) return PromptOutcome.Released;
@@ -473,22 +495,9 @@ internal static class Gate
     private static bool IsStillLocked(IList<string> appIds, ref bool seenLocked)
     {
         EnforcementData data = ReadEnforcement();
+        // Unreadable (being swapped in, not yet written): keep the prompt; the next signal or poll looks again.
         if (data == null) return true;
-        int session = Process.GetCurrentProcess().SessionId;
-        string sid = CurrentSid();
-        bool anyLocked = false;
-        foreach (string appId in appIds)
-        {
-            if (data.IsUnlocked(session, sid, appId)) continue;
-            if (data.FindApp(appId) != null)
-            {
-                seenLocked = true;
-                anyLocked = true;
-            }
-            // Absent only counts as "no longer locked" once the app has been seen locked (lock hours, lock removed).
-            else if (!seenLocked) anyLocked = true;
-        }
-        return anyLocked;
+        return data.AnyStillLocked(Process.GetCurrentProcess().SessionId, CurrentSid(), appIds, ref seenLocked);
     }
 
     private static string currentSid;
@@ -777,3 +786,4 @@ internal static class Gate
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr RemoveProp(IntPtr window, string name);
 }
+

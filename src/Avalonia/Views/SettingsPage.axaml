@@ -120,7 +120,7 @@
                                            Description="{Binding ProtectionTamperText}" />
                 </StackPanel>
 
-                <!-- 최근 활동 기록 -->
+                <!-- 최근 활동 기록: 요약 · 필터 · 날짜별 타임라인 -->
                 <StackPanel Spacing="{StaticResource Space2}">
                     <TextBlock Text="최근 활동 기록"
                                Classes="section-title" />
@@ -134,44 +134,119 @@
                                        Classes="caption"
                                        IsVisible="{Binding HasNoRecentActivities}" />
 
-                            <ItemsControl ItemsSource="{Binding RecentActivities}"
-                                          IsVisible="{Binding HasRecentActivities}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Spacing="{StaticResource Space2}" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ActivityEventViewModel">
-                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto"
-                                              ColumnSpacing="10">
-                                            <TextBlock Grid.Column="0"
-                                                       Text="{Binding TimestampText}"
-                                                       Classes="caption"
-                                                       VerticalAlignment="Center" />
-                                            <Border Grid.Column="1"
-                                                    Padding="6,2"
-                                                    CornerRadius="4"
-                                                    BorderThickness="1"
-                                                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding EventBadge}"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold" />
-                                            </Border>
-                                            <TextBlock Grid.Column="2"
-                                                       Text="{Binding AppNameText}"
-                                                       VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="3"
-                                                       Text="{Binding DetailText}"
-                                                       Classes="caption"
-                                                       IsVisible="{Binding HasDetail}"
-                                                       VerticalAlignment="Center" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <StackPanel Spacing="{StaticResource Space2}"
+                                        IsVisible="{Binding HasRecentActivities}">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto"
+                                      ColumnSpacing="8">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding ActivitySummaryText}"
+                                               Classes="body"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center" />
+                                    <ComboBox Grid.Column="1"
+                                              ItemsSource="{Binding ActivityTypeFilters}"
+                                              SelectedItem="{Binding SelectedActivityTypeFilter, Mode=TwoWay}"
+                                              MinWidth="120"
+                                              AutomationProperties.Name="활동 유형 필터">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ActivityFilterOption">
+                                                <TextBlock Text="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <ComboBox Grid.Column="2"
+                                              ItemsSource="{Binding ActivityAppFilters}"
+                                              SelectedItem="{Binding SelectedActivityAppFilter, Mode=TwoWay}"
+                                              MinWidth="140"
+                                              MaxWidth="220"
+                                              AutomationProperties.Name="앱 필터">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ActivityFilterOption">
+                                                <TextBlock Text="{Binding Label}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Grid.Column="3"
+                                            Content="필터 해제"
+                                            Click="OnClearActivityFiltersClick"
+                                            IsVisible="{Binding IsActivityFiltered}"
+                                            AutomationProperties.Name="활동 필터 해제" />
+                                </Grid>
+
+                                <TextBlock Text="조건에 맞는 활동이 없습니다."
+                                           Classes="caption"
+                                           IsVisible="{Binding HasNoFilterMatch}" />
+
+                                <ScrollViewer MaxHeight="360"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto"
+                                              IsVisible="{Binding HasFilteredActivities}">
+                                    <ItemsControl ItemsSource="{Binding ActivityGroups}"
+                                                  Margin="0,0,12,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="{StaticResource Space3}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ActivityDayGroupViewModel">
+                                                <StackPanel Spacing="{StaticResource Space1}">
+                                                    <StackPanel Orientation="Horizontal"
+                                                                Spacing="6">
+                                                        <TextBlock Text="{Binding Header}"
+                                                                   Classes="body"
+                                                                   FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding CountText}"
+                                                                   Classes="caption"
+                                                                   VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <ItemsControl ItemsSource="{Binding Items}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Spacing="{StaticResource Space1}" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:ActivityEventViewModel">
+                                                                <Grid ColumnDefinitions="44,Auto,*"
+                                                                      RowDefinitions="Auto,Auto"
+                                                                      ColumnSpacing="10"
+                                                                      Classes="activity-row">
+                                                                    <TextBlock Grid.Column="0"
+                                                                               Text="{Binding TimestampText}"
+                                                                               Classes="caption"
+                                                                               VerticalAlignment="Center" />
+                                                                    <Border Grid.Column="1"
+                                                                            Classes="activity-badge"
+                                                                            Classes.success="{Binding IsSuccess}"
+                                                                            Classes.lock="{Binding IsLock}"
+                                                                            Classes.warning="{Binding IsWarning}"
+                                                                            Classes.danger="{Binding IsDanger}"
+                                                                            VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding EventBadge}" />
+                                                                    </Border>
+                                                                    <TextBlock Grid.Column="2"
+                                                                               Text="{Binding AppNameText}"
+                                                                               VerticalAlignment="Center"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Grid.Row="1"
+                                                                               Grid.Column="2"
+                                                                               Text="{Binding DetailText}"
+                                                                               Classes="caption"
+                                                                               TextWrapping="Wrap"
+                                                                               IsVisible="{Binding HasDetail}" />
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>
