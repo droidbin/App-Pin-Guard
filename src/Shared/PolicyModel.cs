@@ -211,7 +211,6 @@ internal sealed class UiSettings
         UnlockMinutes = 10;
         UnlockUntil = string.Empty;
         GlobalHotkeys = new List<HotkeyEntry>();
-        Language = string.Empty;
     }
 
     [DataMember] public int SchemaVersion { get; set; }
@@ -225,6 +224,4 @@ internal sealed class UiSettings
     [DataMember] public int UnlockMinutes { get; set; }
     [DataMember] public string UnlockUntil { get; set; }
     [DataMember] public List<HotkeyEntry> GlobalHotkeys { get; set; }
-    // "ko" | "en" | empty (unset: follows the Windows display language)
-    [DataMember] public string Language { get; set; }
 }
