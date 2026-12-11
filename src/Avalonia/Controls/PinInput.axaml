@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:WindowsAppProtector.Localization"
              x:Class="WindowsAppProtector.Controls.PinInput"
              Focusable="False">
     <StackPanel Spacing="{StaticResource Space2}"
@@ -44,7 +45,7 @@
                      SelectionBrush="{DynamicResource TransparentBrush}"
                      HorizontalAlignment="Stretch"
                      VerticalAlignment="Stretch"
-                     AutomationProperties.Name="PIN 입력" />
+                     AutomationProperties.Name="{l:Tr 'PIN 입력', 'Enter PIN'}" />
         </Grid>
 
         <TextBlock x:Name="ErrorTextBlock"

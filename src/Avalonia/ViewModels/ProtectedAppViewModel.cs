@@ -1,5 +1,6 @@
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using WindowsAppProtector.Localization;
 
 namespace WindowsAppProtector.ViewModels;
 
@@ -8,7 +9,7 @@ public class ProtectedAppViewModel : ObservableObject
     private string name = string.Empty;
     private string identity = string.Empty;
     private string path = string.Empty;
-    private string status = "열림";
+    private string status = Loc.T("열림", "Unlocked");
     private bool isLocked;
     private string policySummary = string.Empty;
     private Bitmap? icon;
@@ -107,11 +108,13 @@ public class ProtectedAppViewModel : ObservableObject
 
     private int unlockedSessions;
 
-    public string LockOnContent => unlockedSessions > 0 ? "잠금 해제됨(사용 중)" : "잠김";
+    public string LockOnContent => unlockedSessions > 0
+        ? Loc.T("잠금 해제됨(사용 중)", "Unlocked (in use)")
+        : Loc.T("잠김", "Locked");
 
     private void RefreshStatus()
     {
-        Status = !isLocked ? "열림" : unlockedSessions > 0 ? "잠금 해제됨(사용 중)" : "잠김";
+        Status = !isLocked ? Loc.T("열림", "Unlocked") : LockOnContent;
     }
 
     public string PolicySummary
@@ -193,7 +196,7 @@ public class ProtectedAppViewModel : ObservableObject
 
     public override string ToString()
     {
-        var lockState = Status.Length == 0 ? "\uB300\uAE30" : Status;
+        var lockState = Status.Length == 0 ? Loc.T("대기", "Waiting") : Status;
         return $"{Name}    {lockState}    {Path}";
     }
 }

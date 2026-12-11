@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:WindowsAppProtector.Localization"
              xmlns:controls="using:WindowsAppProtector.Controls"
              x:Class="WindowsAppProtector.Views.LockPage">
     <Grid HorizontalAlignment="Stretch"
@@ -12,7 +13,7 @@
 
             <!-- 놋쇠 걸쇠 아이콘 (성공 시 고리 0.3초 열림 모션) -->
             <Border Classes="LatchBadge"
-                    AutomationProperties.Name="잠김 아이콘">
+                    AutomationProperties.Name="{l:Tr '잠김 아이콘', 'Lock icon'}">
                 <Canvas Width="40"
                         Height="40"
                         HorizontalAlignment="Center"
@@ -47,7 +48,7 @@
                            Classes="section-title"
                            HorizontalAlignment="Center" />
                 <TextBlock x:Name="SubtitleText"
-                           Text="PIN을 입력해 관리 화면을 여세요"
+                           Text="{l:Tr 'PIN을 입력해 관리 화면을 여세요', 'Enter your PIN to open the app'}"
                            Classes="body"
                            Foreground="{DynamicResource InkMutedBrush}"
                            TextAlignment="Center"
@@ -61,21 +62,21 @@
             <!-- 확인 버튼 -->
             <Button x:Name="UnlockButton"
                     Classes="Primary"
-                    Content="확인"
+                    Content="{l:Tr '확인', 'OK'}"
                     MinWidth="148"
                     HorizontalAlignment="Center"
                     IsEnabled="False"
                     Click="OnUnlockClick"
-                    AutomationProperties.Name="PIN 확인" />
+                    AutomationProperties.Name="{l:Tr 'PIN 확인', 'Confirm PIN'}" />
 
             <!-- PIN 복구 안내 버튼 및 Popup -->
             <Grid HorizontalAlignment="Center"
                   Margin="0,4,0,0">
                 <Button x:Name="ForgotPinButton"
                         Classes="LinkButton"
-                        Content="PIN을 잊었나요?"
+                        Content="{l:Tr 'PIN을 잊었나요?', 'Forgot your PIN?'}"
                         Click="OnForgotPinClick"
-                        AutomationProperties.Name="PIN을 잊었나요?" />
+                        AutomationProperties.Name="{l:Tr 'PIN을 잊었나요?', 'Forgot your PIN?'}" />
 
                 <Popup x:Name="ForgotPinPopup"
                        PlacementTarget="{Binding #ForgotPinButton}"
@@ -85,21 +86,21 @@
                     <Border Classes="PopupCard"
                             MaxWidth="340">
                         <StackPanel Spacing="{StaticResource Space3}">
-                            <TextBlock Text="PIN 복구 안내"
+                            <TextBlock Text="{l:Tr 'PIN 복구 안내', 'PIN recovery'}"
                                        Classes="app-name"
                                        FontWeight="SemiBold" />
-                            <TextBlock Text="보안을 위해 설정한 PIN은 앱에서 복구하거나 확인할 수 없습니다."
+                            <TextBlock Text="{l:Tr '보안을 위해 설정한 PIN은 앱에서 복구하거나 확인할 수 없습니다.', 'For security, the app cannot recover or show your PIN.'}"
                                        Classes="caption"
                                        Foreground="{DynamicResource InkBrush}"
                                        TextWrapping="Wrap" />
-                            <TextBlock Text="관리자 계정으로 앱을 재설치하거나, 보호 설정 파일(%ProgramData%\Windows App Protector\config.json)을 초기화한 뒤 새 PIN을 설정하세요."
+                            <TextBlock x:Name="ForgotPinHelpText"
                                        Classes="caption"
                                        TextWrapping="Wrap" />
-                            <Button Content="닫기"
+                            <Button Content="{l:Tr '닫기', 'Close'}"
                                     HorizontalAlignment="Right"
                                     Padding="12,6"
                                     Click="OnCloseForgotPinPopupClick"
-                                    AutomationProperties.Name="복구 안내 닫기" />
+                                    AutomationProperties.Name="{l:Tr '복구 안내 닫기', 'Close recovery help'}" />
                         </StackPanel>
                     </Border>
                 </Popup>

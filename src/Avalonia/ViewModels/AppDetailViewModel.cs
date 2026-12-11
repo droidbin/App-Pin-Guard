@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using WindowsAppProtector.Localization;
 
 namespace WindowsAppProtector.ViewModels;
 
@@ -43,12 +44,12 @@ public sealed class AppDetailViewModel : ObservableObject
         _mainViewModel = mainViewModel;
         GracePeriodOptions =
         [
-            new("실행할 때마다", 0),
-            new("5분", 5),
-            new("10분", 10),
-            new("30분", 30),
-            new("1시간", 60),
-            new("직접 입력", null),
+            new(Loc.T("실행할 때마다", "Every launch"), 0),
+            new(Loc.T("5분", "5 min"), 5),
+            new(Loc.T("10분", "10 min"), 10),
+            new(Loc.T("30분", "30 min"), 30),
+            new(Loc.T("1시간", "1 hour"), 60),
+            new(Loc.T("직접 입력", "Custom"), null),
         ];
         _selectedGracePeriod = GracePeriodOptions[0];
     }
@@ -104,7 +105,7 @@ public sealed class AppDetailViewModel : ObservableObject
         }
     }
 
-    public string LockToggleAutomationName => $"{AppName}, {(IsLocked ? "잠김" : "열림")}";
+    public string LockToggleAutomationName => $"{AppName}, {(IsLocked ? Loc.T("잠김", "Locked") : Loc.T("열림", "Unlocked"))}";
 
     public bool SupportsLaunchPolicy
     {
@@ -177,11 +178,11 @@ public sealed class AppDetailViewModel : ObservableObject
     }
 
     public string NewPinWatermark => _hasExistingCustomPin
-        ? "새 PIN (비우면 기존 유지)"
-        : "새 PIN (4자리 이상)";
+        ? Loc.T("새 PIN (비우면 기존 유지)", "New PIN (leave empty to keep)")
+        : Loc.T("새 PIN (4자리 이상)", "New PIN (4 or more digits)");
 
     public string ExistingPinHint => _hasExistingCustomPin && UseCustomPin
-        ? "전용 PIN이 설정되어 있습니다. 변경하려면 새 PIN을 입력하세요."
+        ? Loc.T("전용 PIN이 설정되어 있습니다. 변경하려면 새 PIN을 입력하세요.", "This app has its own PIN. Enter a new one to change it.")
         : string.Empty;
 
     public bool HasExistingPinHint => !string.IsNullOrEmpty(ExistingPinHint);
@@ -496,16 +497,16 @@ public sealed class AppDetailViewModel : ObservableObject
             {
                 if (!HasExistingCustomPin)
                 {
-                    PinError = "이 앱 전용 PIN을 입력하세요. (4자리 이상)";
+                    PinError = Loc.T("이 앱 전용 PIN을 입력하세요. (4자리 이상)", "Enter a PIN for this app. (4 or more digits)");
                 }
             }
             else if (NewPin.Length < 4)
             {
-                PinError = "PIN은 4자리 이상이어야 합니다.";
+                PinError = Loc.T("PIN은 4자리 이상이어야 합니다.", "The PIN needs at least 4 digits.");
             }
             else if (NewPin.Length > 32)
             {
-                PinError = "PIN은 32자리 이하로 입력하세요.";
+                PinError = Loc.T("PIN은 32자리 이하로 입력하세요.", "The PIN can have at most 32 digits.");
             }
         }
 
@@ -519,7 +520,7 @@ public sealed class AppDetailViewModel : ObservableObject
             if (!int.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) ||
                 parsed is < 0 or > 1440)
             {
-                GraceMinutesError = "0에서 1440 사이의 분 단위 숫자를 입력하세요.";
+                GraceMinutesError = Loc.T("0에서 1440 사이의 분 단위 숫자를 입력하세요.", "Enter minutes from 0 to 1440.");
             }
             else
             {
@@ -531,7 +532,7 @@ public sealed class AppDetailViewModel : ObservableObject
         {
             if (LockStartTime is null || LockEndTime is null)
             {
-                LockHoursError = "시작 시간과 종료 시간을 모두 선택하세요.";
+                LockHoursError = Loc.T("시작 시간과 종료 시간을 모두 선택하세요.", "Choose both a start and an end time.");
             }
             else
             {
@@ -539,7 +540,7 @@ public sealed class AppDetailViewModel : ObservableObject
                 var endMinute = LockEndTime.Value.Hours * 60 + LockEndTime.Value.Minutes;
                 if (startMinute == endMinute)
                 {
-                    LockHoursError = "시작 시간과 종료 시간은 다르게 설정하세요.";
+                    LockHoursError = Loc.T("시작 시간과 종료 시간은 다르게 설정하세요.", "Start and end time must differ.");
                 }
                 else
                 {

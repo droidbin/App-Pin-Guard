@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Platform;
 using WindowsAppProtector.Services;
 using WindowsAppProtector.ViewModels;
@@ -114,6 +115,7 @@ public partial class MainWindow : Window
         _maintenanceTimer.Tick += OnMaintenanceTick;
         _maintenanceTimer.Start();
 
+        Loc.Changed += OnLanguageChanged;
         SizeChanged += OnWindowSizeChanged;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
@@ -121,6 +123,20 @@ public partial class MainWindow : Window
         UpdateResponsiveLayout(Width);
 
         _ = InitializeAsync();
+    }
+
+    // Texts bound with {l:Tr} update by themselves; the ones built in code are rebuilt here.
+    private void OnLanguageChanged()
+    {
+        // Toasts already on screen were written in the previous language.
+        _notificationService.Clear();
+        ViewModel.RefreshLocalizedText();
+        CloseAppDetailPane();
+        AppDetailPaneView.Initialize(ViewModel, _notificationService);
+        AppsPageView.RefreshLocalizedText();
+        // The ComboBox that changed the language is on this page: rebuild after its event has finished.
+        Dispatcher.UIThread.Post(SettingsPageView.RefreshLocalizedText);
+        UpdateTrayMenu();
     }
 
     private void ConfigureWindowChromeAndIcon()
@@ -154,9 +170,11 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            var loadErrorMessage = "보호 설정 파일을 읽을 수 없습니다. 설치 또는 설정을 복구한 뒤 다시 시작하세요.";
-            ViewModel.StatusText = $"설정을 불러오지 못했습니다: {ex.Message}";
-            _notificationService.Error($"{loadErrorMessage} ({ex.Message})", title: "설정 로드 실패");
+            var loadErrorMessage = Loc.T(
+                "보호 설정 파일을 읽을 수 없습니다. 설치 또는 설정을 복구한 뒤 다시 시작하세요.",
+                "Could not read the protection settings. Repair the installation or settings and start again.");
+            ViewModel.StatusText = Loc.T($"설정을 불러오지 못했습니다: {ex.Message}", $"Could not load settings: {ex.Message}");
+            _notificationService.Error($"{loadErrorMessage} ({ex.Message})", title: Loc.T("설정 로드 실패", "Settings not loaded"));
             LockPageView.SetLoadFailure(loadErrorMessage);
             if (_startInBackground)
             {
@@ -448,17 +466,17 @@ public partial class MainWindow : Window
     {
         var lockedCount = ViewModel.LockedAppCount;
         var statusLine = lockedCount > 0
-            ? $"{ProductBrand.Name} — 앱 {lockedCount}개 잠김"
-            : $"{ProductBrand.Name} — 잠긴 앱 없음";
+            ? Loc.T($"{ProductBrand.Name} — 앱 {lockedCount}개 잠김", $"{ProductBrand.Name} — locked apps: {lockedCount}")
+            : Loc.T($"{ProductBrand.Name} — 잠긴 앱 없음", $"{ProductBrand.Name} — no locked apps");
 
         _messageWindow.SetTrayMenuItems(
         [
             TrayMenuItem.Header(statusLine),
             TrayMenuItem.Separator(),
-            new TrayMenuItem(TrayCommandLockAll, "지금 모두 잠그기"),
-            new TrayMenuItem(TrayCommandOpenWindow, "관리 화면 열기"),
+            new TrayMenuItem(TrayCommandLockAll, Loc.T("지금 모두 잠그기", "Lock all now")),
+            new TrayMenuItem(TrayCommandOpenWindow, Loc.T("관리 화면 열기", "Open App PIN Guard")),
             TrayMenuItem.Separator(),
-            new TrayMenuItem(TrayCommandExit, "종료"),
+            new TrayMenuItem(TrayCommandExit, Loc.T("종료", "Exit")),
         ]);
     }
 
@@ -686,7 +704,9 @@ public partial class MainWindow : Window
             NativeMethods.ShowWindow(hwnd, NativeMethods.SwHide);
         }
 
-        ViewModel.StatusText = "백그라운드에서 실행 중입니다. 트레이 아이콘에서 다시 열 수 있습니다.";
+        ViewModel.StatusText = Loc.T(
+            "백그라운드에서 실행 중입니다. 트레이 아이콘에서 다시 열 수 있습니다.",
+            "Running in the background. Open it again from the tray icon.");
     }
 
     private void ForceForegroundWindow()
@@ -794,9 +814,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                ShowLockView(isInitialLaunch
-                    ? "PIN을 입력해 관리 화면을 여세요"
-                    : "PIN을 입력해 관리 화면을 여세요");
+                ShowLockView(Loc.T("PIN을 입력해 관리 화면을 여세요", "Enter your PIN to open the app"));
             }
 
             var authenticated = await tcs.Task;
@@ -873,8 +891,9 @@ public partial class MainWindow : Window
             var result = await dialog.ShowDialog<bool?>(this);
             if (result == true && _isSessionUnlocked && generation == _authenticationGeneration)
             {
-                ViewModel.StatusText = "PIN이 변경되었습니다.";
-                _notificationService.Success("PIN이 변경되었습니다.");
+                var changedText = Loc.T("PIN이 변경되었습니다.", "The PIN was changed.");
+                ViewModel.StatusText = changedText;
+                _notificationService.Success(changedText);
                 return true;
             }
 
@@ -1024,7 +1043,7 @@ public partial class MainWindow : Window
         {
             if (showNoUpdateMessage)
             {
-                _notificationService.Info("업데이트를 확인하는 중입니다.");
+                _notificationService.Info(Loc.T("업데이트를 확인하는 중입니다.", "Checking for updates."));
             }
 
             var result = await _updateService.CheckForUpdateAsync(ViewModel.UpdateChannel);
@@ -1032,7 +1051,7 @@ public partial class MainWindow : Window
             {
                 if (showNoUpdateMessage)
                 {
-                    _notificationService.Error(result.ErrorMessage, title: "업데이트 확인 실패");
+                    _notificationService.Error(result.ErrorMessage, title: Loc.T("업데이트 확인 실패", "Update check failed"));
                 }
 
                 return;
@@ -1042,7 +1061,9 @@ public partial class MainWindow : Window
             {
                 if (showNoUpdateMessage)
                 {
-                    _notificationService.Info($"현재 최신 버전입니다. ({GetCurrentVersionText()})", title: "업데이트");
+                    _notificationService.Info(
+                        Loc.T($"현재 최신 버전입니다. ({GetCurrentVersionText()})", $"You have the latest version. ({GetCurrentVersionText()})"),
+                        title: Loc.T("업데이트", "Update"));
                 }
 
                 return;
@@ -1054,9 +1075,10 @@ public partial class MainWindow : Window
                 : release.ReleaseName;
 
             _notificationService.Warning(
-                $"새 버전 {release.LatestVersion} ({releaseName})이 있습니다. 지금 설치할 수 있습니다.",
-                title: "새 업데이트",
-                actionLabel: "설치",
+                Loc.T($"새 버전 {release.LatestVersion} ({releaseName})이 있습니다. 지금 설치할 수 있습니다.",
+                    $"Version {release.LatestVersion} ({releaseName}) is available. You can install it now."),
+                title: Loc.T("새 업데이트", "New update"),
+                actionLabel: Loc.T("설치", "Install"),
                 action: () => _ = RunLoggedAsync(() => InstallUpdateAsync(release)));
         }
         catch (Exception ex)
@@ -1064,7 +1086,7 @@ public partial class MainWindow : Window
             App.WriteCrashLog(ex);
             if (showNoUpdateMessage)
             {
-                _notificationService.Error(ex.Message, title: "업데이트 확인 실패");
+                _notificationService.Error(ex.Message, title: Loc.T("업데이트 확인 실패", "Update check failed"));
             }
         }
         finally
@@ -1075,7 +1097,7 @@ public partial class MainWindow : Window
 
     private async Task InstallUpdateAsync(GitHubReleaseInfo release)
     {
-        _notificationService.Info("업데이트를 다운로드하는 중입니다.");
+        _notificationService.Info(Loc.T("업데이트를 다운로드하는 중입니다.", "Downloading the update."));
         var installerPath = await _updateService.DownloadInstallerAsync(release);
 
         Process.Start(new ProcessStartInfo
@@ -1143,6 +1165,7 @@ public partial class MainWindow : Window
         _messageWindow.HotkeyPressed -= OnMessageWindowHotkeyPressed;
         _messageWindow.SessionChanged -= OnMessageWindowSessionChanged;
         _messageWindow.Dispose();
+        Loc.Changed -= OnLanguageChanged;
 
         _notificationService.PropertyChanged -= OnNotificationServicePropertyChanged;
         AppsPageView.AppActivated -= OnAppsPageAppActivated;

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Services;
 
 namespace WindowsAppProtector.ViewModels;
@@ -29,7 +30,7 @@ public sealed record ActivityEventViewModel(
 // One day of the activity timeline: 오늘 / 어제 / "12월 9일 (수)".
 public sealed record ActivityDayGroupViewModel(string Header, IReadOnlyList<ActivityEventViewModel> Items)
 {
-    public string CountText => $"{Items.Count}건";
+    public string CountText => Loc.T($"{Items.Count}건", Items.Count == 1 ? "1 item" : $"{Items.Count} items");
 }
 
 // A choice in the activity type or app filter; Value null means "all".
@@ -102,12 +103,14 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             DefaultIdleLockPresets.Select(CreateIdleLockOption));
         _selectedIdleLockOption = IdleLockOptions[2]; // 10분
 
+        var allTypes = CreateAllActivityTypesOption();
         ActivityTypeFilters = new ObservableCollection<ActivityFilterOption>(
-            new[] { AllActivityTypes }.Concat(ActivityFormatter.KnownEventTypes
+            new[] { allTypes }.Concat(ActivityFormatter.KnownEventTypes
                 .Select(type => new ActivityFilterOption(ActivityFormatter.Label(type), type))));
-        _selectedActivityTypeFilter = AllActivityTypes;
-        _selectedActivityAppFilter = AllActivityApps;
-        ActivityAppFilters = new ObservableCollection<ActivityFilterOption> { AllActivityApps };
+        _selectedActivityTypeFilter = allTypes;
+        var allApps = CreateAllActivityAppsOption();
+        _selectedActivityAppFilter = allApps;
+        ActivityAppFilters = new ObservableCollection<ActivityFilterOption> { allApps };
 
         _mainViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
         SyncFromMainViewModel();
@@ -116,11 +119,60 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<IdleLockOption> IdleLockOptions { get; }
 
+    // 0 = Korean, 1 = English (the order of the ComboBox items).
+    public int LanguageIndex
+    {
+        get => Loc.IsKorean ? 0 : 1;
+        set
+        {
+            if (value < 0 || _isSynchronizing || value == LanguageIndex) return;
+            _ = _mainViewModel.SetLanguageAsync(value == 0 ? Loc.Korean : Loc.English);
+        }
+    }
+
+    public void RefreshLocalizedText()
+    {
+        var minutes = _selectedIdleLockOption.Minutes;
+        var selectedType = _selectedActivityTypeFilter.Value;
+        _isSynchronizing = true;
+        _isRebuildingActivityFilters = true;
+        try
+        {
+            IdleLockOptions.Clear();
+            foreach (var preset in DefaultIdleLockPresets) IdleLockOptions.Add(CreateIdleLockOption(preset));
+            _selectedIdleLockOption = FindOrAddIdleLockOption(minutes);
+
+            ActivityTypeFilters.Clear();
+            var allTypes = CreateAllActivityTypesOption();
+            ActivityTypeFilters.Add(allTypes);
+            foreach (var type in ActivityFormatter.KnownEventTypes)
+            {
+                ActivityTypeFilters.Add(new ActivityFilterOption(ActivityFormatter.Label(type), type));
+            }
+
+            _selectedActivityTypeFilter = ActivityTypeFilters.FirstOrDefault(option => option.Value == selectedType) ?? allTypes;
+            PinMessage = string.Empty;
+            UpdateStatusMessage = string.Empty;
+        }
+        finally
+        {
+            _isRebuildingActivityFilters = false;
+            _isSynchronizing = false;
+        }
+
+        RebuildActivityView();
+        OnPropertyChanged(string.Empty);
+    }
+
     public ObservableCollection<HotkeySettingViewModel> Hotkeys => _mainViewModel.Hotkeys;
 
-    public string CurrentVersionDisplay => $"현재 버전 v{_currentVersionText} · 제작: {ProductBrand.Studio}";
+    public string CurrentVersionDisplay => Loc.T(
+        $"현재 버전 v{_currentVersionText} · 제작: {ProductBrand.Studio}",
+        $"Version v{_currentVersionText} · by {ProductBrand.Studio}");
 
-    public string DeveloperDisplay => $"제작: {ProductBrand.Studio} (Developed by {ProductBrand.Studio})";
+    public string DeveloperDisplay => Loc.T(
+        $"제작: {ProductBrand.Studio} (Developed by {ProductBrand.Studio})",
+        $"Developed by {ProductBrand.Studio}");
 
     public bool IsLicenseExpanded
     {
@@ -134,7 +186,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string LicenseToggleButtonText => IsLicenseExpanded ? "접기" : "전문 보기";
+    public string LicenseToggleButtonText => IsLicenseExpanded
+        ? Loc.T("접기", "Hide")
+        : Loc.T("전문 보기", "Show full text");
 
     public string MitLicenseText =>
         "MIT License\n\n" +
@@ -154,7 +208,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, " +
         "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE " +
         "SOFTWARE.\n\n" +
-        "추가 안내: 개인정보 처리방침(PRIVACY.md) 및 서드파티 고지(THIRD-PARTY-NOTICES.md)는 설치 폴더에서 확인할 수 있습니다.";
+        Loc.T(
+            "추가 안내: 개인정보 처리방침(PRIVACY.md) 및 서드파티 고지(THIRD-PARTY-NOTICES.md)는 설치 폴더에서 확인할 수 있습니다.",
+            "The privacy policy (PRIVACY.md) and third-party notices (THIRD-PARTY-NOTICES.md) are in the installation folder.");
 
     public void ToggleLicenseExpanded()
     {
@@ -178,8 +234,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     // ---- 최근 활동 기록: summary, filters and the day timeline ----
 
-    private static readonly ActivityFilterOption AllActivityTypes = new("모든 유형", null);
-    private static readonly ActivityFilterOption AllActivityApps = new("모든 앱", null);
+    private static ActivityFilterOption CreateAllActivityTypesOption() => new(Loc.T("모든 유형", "All types"), null);
+    private static ActivityFilterOption CreateAllActivityAppsOption() => new(Loc.T("모든 앱", "All apps"), null);
 
     public ObservableCollection<ActivityFilterOption> ActivityTypeFilters { get; }
 
@@ -223,8 +279,8 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public void ClearActivityFilters()
     {
-        _selectedActivityTypeFilter = AllActivityTypes;
-        _selectedActivityAppFilter = AllActivityApps;
+        _selectedActivityTypeFilter = ActivityTypeFilters[0];
+        _selectedActivityAppFilter = ActivityAppFilters[0];
         OnPropertyChanged(nameof(SelectedActivityTypeFilter));
         OnPropertyChanged(nameof(SelectedActivityAppFilter));
         RebuildActivityView();
@@ -241,13 +297,14 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             var apps = all.Select(item => item.AppNameText).Distinct(StringComparer.CurrentCultureIgnoreCase)
                 .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase).ToList();
             ActivityAppFilters.Clear();
-            ActivityAppFilters.Add(AllActivityApps);
+            var allApps = CreateAllActivityAppsOption();
+            ActivityAppFilters.Add(allApps);
             foreach (var name in apps) ActivityAppFilters.Add(new ActivityFilterOption(name, name));
             var keep = ActivityAppFilters.FirstOrDefault(option => option.Value is not null &&
                 string.Equals(option.Value, _selectedActivityAppFilter.Value, StringComparison.CurrentCultureIgnoreCase));
-            _selectedActivityAppFilter = keep ?? AllActivityApps;
+            _selectedActivityAppFilter = keep ?? allApps;
             var keepType = ActivityTypeFilters.FirstOrDefault(option => option.Value == _selectedActivityTypeFilter.Value);
-            _selectedActivityTypeFilter = keepType ?? AllActivityTypes;
+            _selectedActivityTypeFilter = keepType ?? ActivityTypeFilters[0];
         }
         finally
         {
@@ -276,12 +333,12 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         }
 
         var undated = filtered.Where(item => item.LocalTime is null).ToList();
-        if (undated.Count > 0) ActivityGroups.Add(new ActivityDayGroupViewModel("날짜 미상", undated));
+        if (undated.Count > 0) ActivityGroups.Add(new ActivityDayGroupViewModel(Loc.T("날짜 미상", "Unknown date"), undated));
 
         string summary = ActivityFormatter.Summary(filtered.Select(item => (string?)item.EventType));
         ActivitySummaryText = filtered.Count == all.Count || all.Count == 0
             ? summary
-            : $"{summary} · 전체 {all.Count}건 중";
+            : Loc.T($"{summary} · 전체 {all.Count}건 중", $"{summary} · of {all.Count} total");
 
         OnPropertyChanged(nameof(HasFilteredActivities));
         OnPropertyChanged(nameof(HasNoFilterMatch));
@@ -446,7 +503,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public bool CanCheckForUpdates => !_isCheckingForUpdates && !_isInstallingUpdate;
 
-    public string CheckUpdateButtonText => _isCheckingForUpdates ? "확인 중..." : "업데이트 확인";
+    public string CheckUpdateButtonText => _isCheckingForUpdates
+        ? Loc.T("확인 중...", "Checking...")
+        : Loc.T("업데이트 확인", "Check for updates");
 
     public bool IsInstallingUpdate
     {
@@ -464,7 +523,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public bool CanInstallUpdate => !_isInstallingUpdate && _availableRelease is not null;
 
-    public string InstallUpdateButtonText => _isInstallingUpdate ? "다운로드 중..." : "지금 설치";
+    public string InstallUpdateButtonText => _isInstallingUpdate
+        ? Loc.T("다운로드 중...", "Downloading...")
+        : Loc.T("지금 설치", "Install now");
 
     public string UpdateStatusMessage
     {
@@ -541,14 +602,14 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             if (changed)
             {
                 IsPinError = false;
-                PinMessage = "PIN이 변경되었습니다.";
+                PinMessage = Loc.T("PIN이 변경되었습니다.", "The PIN was changed.");
             }
         }
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
             IsPinError = true;
-            PinMessage = $"PIN을 변경할 수 없습니다: {ex.Message}";
+            PinMessage = Loc.T($"PIN을 변경할 수 없습니다: {ex.Message}", $"Could not change the PIN: {ex.Message}");
         }
     }
 
@@ -576,7 +637,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         IsCheckingForUpdates = true;
         AvailableRelease = null;
         IsUpdateStatusError = false;
-        UpdateStatusMessage = "업데이트를 확인하는 중입니다...";
+        UpdateStatusMessage = Loc.T("업데이트를 확인하는 중입니다...", "Checking for updates...");
 
         try
         {
@@ -591,7 +652,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             if (!result.IsUpdateAvailable || result.Release is null)
             {
                 IsUpdateStatusError = false;
-                UpdateStatusMessage = $"현재 최신 버전입니다. (v{_currentVersionText})";
+                UpdateStatusMessage = Loc.T(
+                    $"현재 최신 버전입니다. (v{_currentVersionText})",
+                    $"You have the latest version. (v{_currentVersionText})");
                 return;
             }
 
@@ -602,13 +665,17 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
             AvailableRelease = release;
             IsUpdateStatusError = false;
-            UpdateStatusMessage = $"새 버전 {release.LatestVersion} ({releaseName})이 있습니다.";
+            UpdateStatusMessage = Loc.T(
+                $"새 버전 {release.LatestVersion} ({releaseName})이 있습니다.",
+                $"Version {release.LatestVersion} ({releaseName}) is available.");
         }
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
             IsUpdateStatusError = true;
-            UpdateStatusMessage = $"업데이트를 확인할 수 없습니다: {ex.Message}";
+            UpdateStatusMessage = Loc.T(
+                $"업데이트를 확인할 수 없습니다: {ex.Message}",
+                $"Could not check for updates: {ex.Message}");
         }
         finally
         {
@@ -626,7 +693,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
         IsInstallingUpdate = true;
         IsUpdateStatusError = false;
-        UpdateStatusMessage = "업데이트를 다운로드하는 중입니다...";
+        UpdateStatusMessage = Loc.T("업데이트를 다운로드하는 중입니다...", "Downloading the update...");
 
         try
         {
@@ -636,7 +703,9 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         {
             App.WriteCrashLog(ex);
             IsUpdateStatusError = true;
-            UpdateStatusMessage = $"업데이트를 설치할 수 없습니다: {ex.Message}";
+            UpdateStatusMessage = Loc.T(
+                $"업데이트를 설치할 수 없습니다: {ex.Message}",
+                $"Could not install the update: {ex.Message}");
         }
         finally
         {
@@ -738,7 +807,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             if (!saved)
             {
                 var errorMessage = string.IsNullOrWhiteSpace(_mainViewModel.StatusText)
-                    ? "설정을 저장할 수 없습니다."
+                    ? Loc.T("설정을 저장할 수 없습니다.", "Could not save the setting.")
                     : _mainViewModel.StatusText;
                 setError(errorMessage);
                 SyncFromMainViewModel();
@@ -747,7 +816,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            setError($"설정을 적용할 수 없습니다: {ex.Message}");
+            setError(Loc.T($"설정을 적용할 수 없습니다: {ex.Message}", $"Could not apply the setting: {ex.Message}"));
             SyncFromMainViewModel();
         }
         finally
@@ -807,7 +876,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private static IdleLockOption CreateIdleLockOption(int minutes)
     {
         return minutes <= 0
-            ? new IdleLockOption("사용 안 함", 0)
-            : new IdleLockOption($"{minutes}분", minutes);
+            ? new IdleLockOption(Loc.T("사용 안 함", "Off"), 0)
+            : new IdleLockOption(Loc.T($"{minutes}분", $"{minutes} min"), minutes);
     }
 }

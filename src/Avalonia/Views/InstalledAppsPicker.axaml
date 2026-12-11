@@ -1,8 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:WindowsAppProtector.Localization"
         xmlns:views="using:WindowsAppProtector.Views"
         x:Class="WindowsAppProtector.Views.InstalledAppsPicker"
-        Title="설치된 앱에서 고르기"
+        Title="{l:Tr '설치된 앱에서 고르기', 'Choose from installed apps'}"
         Width="620"
         Height="560"
         MinWidth="480"
@@ -17,9 +18,9 @@
         <StackPanel Grid.Row="0"
                     Spacing="{StaticResource Space1}"
                     Margin="0,0,0,16">
-            <TextBlock Text="설치된 앱에서 고르기"
+            <TextBlock Text="{l:Tr '설치된 앱에서 고르기', 'Choose from installed apps'}"
                        Classes="section-title" />
-            <TextBlock Text="잠그고 싶은 앱을 선택하세요. 여러 개를 한 번에 고를 수 있습니다."
+            <TextBlock Text="{l:Tr '잠그고 싶은 앱을 선택하세요. 여러 개를 한 번에 고를 수 있습니다.', 'Select the apps to lock. You can pick several at once.'}"
                        Classes="caption"
                        TextWrapping="Wrap" />
         </StackPanel>
@@ -32,15 +33,15 @@
             <TextBox x:Name="SearchBox"
                      Grid.Column="0"
                      Classes="SearchBox"
-                     Watermark="설치된 앱 검색"
+                     Watermark="{l:Tr '설치된 앱 검색', 'Search installed apps'}"
                      TextChanged="OnSearchTextChanged"
-                     AutomationProperties.Name="설치된 앱 검색" />
+                     AutomationProperties.Name="{l:Tr '설치된 앱 검색', 'Search installed apps'}" />
 
             <TextBlock x:Name="SelectedCountText"
                        Grid.Column="1"
                        Classes="caption"
                        VerticalAlignment="Center"
-                       Text="선택한 앱 없음" />
+                       Text="{l:Tr '선택한 앱 없음', 'No apps selected'}" />
         </Grid>
 
         <!-- 목록 카드 -->
@@ -56,7 +57,7 @@
                             IsVisible="True">
                     <ProgressBar IsIndeterminate="True"
                                  Width="200" />
-                    <TextBlock Text="설치된 앱 목록을 불러오는 중입니다..."
+                    <TextBlock Text="{l:Tr '설치된 앱 목록을 불러오는 중입니다...', 'Loading installed apps...'}"
                                Classes="caption"
                                HorizontalAlignment="Center" />
                 </StackPanel>
@@ -69,7 +70,7 @@
                             Margin="24"
                             IsVisible="False">
                     <TextBlock x:Name="EmptyMessageText"
-                               Text="추가할 설치 앱을 찾을 수 없습니다."
+                               Text="{l:Tr '추가할 설치 앱을 찾을 수 없습니다.', 'No installed apps to add were found.'}"
                                Classes="body"
                                Foreground="{DynamicResource InkMutedBrush}"
                                TextAlignment="Center"
@@ -78,11 +79,11 @@
                                 Spacing="{StaticResource Space2}"
                                 HorizontalAlignment="Center">
                         <Button x:Name="ClearSearchButton"
-                                Content="검색 지우기"
+                                Content="{l:Tr '검색 지우기', 'Clear search'}"
                                 IsVisible="False"
                                 Click="OnClearSearchClick" />
                         <Button x:Name="RetryButton"
-                                Content="다시 불러오기"
+                                Content="{l:Tr '다시 불러오기', 'Reload'}"
                                 IsVisible="False"
                                 Click="OnRetryClick" />
                     </StackPanel>
@@ -147,11 +148,11 @@
                                                     VerticalAlignment="Center">
                                             <Border Classes="StatusChip"
                                                     IsVisible="{Binding IsAlreadyRegistered}">
-                                                <TextBlock Text="등록됨" />
+                                                <TextBlock Text="{l:Tr '등록됨', 'Added'}" />
                                             </Border>
                                             <Border Classes="StatusChip"
                                                     IsVisible="{Binding ShowRecommendedBadge}">
-                                                <TextBlock Text="자주 잠금" />
+                                                <TextBlock Text="{l:Tr '자주 잠금', 'Often locked'}" />
                                             </Border>
                                         </StackPanel>
                                     </Grid>
@@ -170,7 +171,7 @@
               Margin="0,16,0,0">
             <Button x:Name="CancelButton"
                     Grid.Column="1"
-                    Content="취소"
+                    Content="{l:Tr '취소', 'Cancel'}"
                     MinWidth="88"
                     IsCancel="True"
                     Click="OnCancelClick" />
@@ -178,7 +179,7 @@
             <Button x:Name="ConfirmButton"
                     Grid.Column="2"
                     Classes="Primary"
-                    Content="추가"
+                    Content="{l:Tr '추가', 'Add'}"
                     MinWidth="128"
                     IsDefault="True"
                     IsEnabled="False"

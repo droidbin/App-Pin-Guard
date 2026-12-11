@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using WindowsAppProtector.Localization;
 
 namespace WindowsAppProtector;
 
@@ -32,7 +33,7 @@ internal static class Program
 
         if (HasArgument(args, BlockedArgument))
         {
-            MessageBoxW(IntPtr.Zero, "보호 정책에 따라 이 앱의 실행이 차단되었습니다.", ProductBrand.Name, 0x00000030);
+            MessageBoxW(IntPtr.Zero, Loc.T("보호 정책에 따라 이 앱의 실행이 차단되었습니다.", "Starting this app is blocked by your protection policy."), ProductBrand.Name, 0x00000030);
             return 0;
         }
 

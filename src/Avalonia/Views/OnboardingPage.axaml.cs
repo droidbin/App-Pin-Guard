@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Models;
 using WindowsAppProtector.Services;
 using WindowsAppProtector.ViewModels;
@@ -158,7 +159,7 @@ public partial class OnboardingPage : UserControl
     {
         if (pin.Length < 4)
         {
-            NewPinInput.ErrorText = "PIN은 4자리 이상 숫자입니다.";
+            NewPinInput.ErrorText = Loc.T("PIN은 4자리 이상 숫자입니다.", "A PIN has at least 4 digits.");
             NewPinInput.Shake();
             NewPinInput.FocusInput();
             return;
@@ -194,7 +195,7 @@ public partial class OnboardingPage : UserControl
         }
         else if (!string.Equals(pin, confirm, StringComparison.Ordinal))
         {
-            ConfirmPinInput.ErrorText = "PIN 확인이 일치하지 않습니다.";
+            ConfirmPinInput.ErrorText = Loc.T("PIN 확인이 일치하지 않습니다.", "The PINs do not match.");
         }
         else
         {
@@ -216,7 +217,7 @@ public partial class OnboardingPage : UserControl
 
         if (pin.Length < 4)
         {
-            NewPinInput.ErrorText = "PIN은 4자리 이상 숫자입니다.";
+            NewPinInput.ErrorText = Loc.T("PIN은 4자리 이상 숫자입니다.", "A PIN has at least 4 digits.");
             NewPinInput.Shake();
             NewPinInput.FocusInput();
             return;
@@ -224,7 +225,7 @@ public partial class OnboardingPage : UserControl
 
         if (!string.Equals(pin, confirm, StringComparison.Ordinal))
         {
-            ConfirmPinInput.ErrorText = "PIN 확인이 일치하지 않습니다.";
+            ConfirmPinInput.ErrorText = Loc.T("PIN 확인이 일치하지 않습니다.", "The PINs do not match.");
             ConfirmPinInput.Shake();
             ConfirmPinInput.FocusInput();
             return;
@@ -287,7 +288,9 @@ public partial class OnboardingPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            AppsEmptyMessage.Text = $"설치된 앱 목록을 불러오지 못했습니다. ({ex.Message})";
+            AppsEmptyMessage.Text = Loc.T(
+                $"설치된 앱 목록을 불러오지 못했습니다. ({ex.Message})",
+                $"Could not load installed apps. ({ex.Message})");
             AppsEmptyPanel.IsVisible = true;
             AppsListScrollViewer.IsVisible = false;
         }
@@ -365,8 +368,8 @@ public partial class OnboardingPage : UserControl
         if (!hasItems)
         {
             AppsEmptyMessage.Text = string.IsNullOrEmpty(query)
-                ? "추가할 설치 앱을 찾을 수 없습니다."
-                : $"'{query}'와 일치하는 설치 앱이 없습니다.";
+                ? Loc.T("추가할 설치 앱을 찾을 수 없습니다.", "No installed apps to add were found.")
+                : Loc.T($"'{query}'와 일치하는 설치 앱이 없습니다.", $"No installed apps match '{query}'.");
         }
     }
 
@@ -381,8 +384,12 @@ public partial class OnboardingPage : UserControl
     private void UpdateSelectedAppsSummary()
     {
         var count = _allInstalledApps.Count(item => item.IsSelected);
-        SelectedCountText.Text = count > 0 ? $"앱 {count}개 선택됨" : "선택한 앱 없음";
-        Step2NextButton.Content = count > 0 ? $"선택한 {count}개 잠그기" : "다음";
+        SelectedCountText.Text = count > 0
+            ? Loc.T($"앱 {count}개 선택됨", $"Selected apps: {count}")
+            : Loc.T("선택한 앱 없음", "No apps selected");
+        Step2NextButton.Content = count > 0
+            ? Loc.T($"선택한 {count}개 잠그기", $"Lock selected ({count})")
+            : Loc.T("다음", "Next");
     }
 
     private void OnStep2BackClick(object? sender, RoutedEventArgs e)
@@ -443,15 +450,17 @@ public partial class OnboardingPage : UserControl
 
             _lockedAppsCount = addedCount;
             CompleteSummaryText.Text = _lockedAppsCount > 0
-                ? $"앱 {_lockedAppsCount}개를 잠갔습니다. 다음에 열 때 PIN을 묻습니다."
-                : "PIN 설정이 끝났습니다. 보호 앱 화면에서 잠글 앱을 추가하세요.";
+                ? Loc.T($"앱 {_lockedAppsCount}개를 잠갔습니다. 다음에 열 때 PIN을 묻습니다.",
+                    $"Locked apps: {_lockedAppsCount}. They will ask for your PIN the next time you open them.")
+                : Loc.T("PIN 설정이 끝났습니다. 보호 앱 화면에서 잠글 앱을 추가하세요.",
+                    "Your PIN is set. Add apps to lock on the Protected apps screen.");
 
             ShowStep(3);
         }
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            var message = $"설정을 저장할 수 없습니다: {ex.Message}";
+            var message = Loc.T($"설정을 저장할 수 없습니다: {ex.Message}", $"Could not save settings: {ex.Message}");
             Step2ErrorText.Text = message;
             Step2ErrorText.IsVisible = true;
             _notificationService?.Error(message);
@@ -496,7 +505,7 @@ public partial class OnboardingPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"시작 설정을 적용할 수 없습니다: {ex.Message}");
+            _notificationService?.Error(Loc.T($"시작 설정을 적용할 수 없습니다: {ex.Message}", $"Could not apply the startup setting: {ex.Message}"));
             OnboardingCompleted?.Invoke();
         }
         finally

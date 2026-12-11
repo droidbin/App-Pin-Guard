@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:WindowsAppProtector.Localization"
              xmlns:controls="using:WindowsAppProtector.Controls"
              xmlns:vm="using:WindowsAppProtector.ViewModels"
              x:Class="WindowsAppProtector.Views.SettingsPage"
@@ -10,9 +11,9 @@
         <StackPanel Grid.Row="0"
                     Spacing="{StaticResource Space1}"
                     Margin="0,0,0,16">
-            <TextBlock Text="설정"
+            <TextBlock Text="{l:Tr '설정', 'Settings'}"
                        Classes="page-title" />
-            <TextBlock Text="변경한 설정은 즉시 저장되고 적용됩니다."
+            <TextBlock Text="{l:Tr '변경한 설정은 즉시 저장되고 적용됩니다.', 'Changes are saved and applied immediately.'}"
                        Classes="caption" />
         </StackPanel>
 
@@ -27,31 +28,31 @@
 
                 <!-- 1. 보안 -->
                 <StackPanel Spacing="{StaticResource Space2}">
-                    <TextBlock Text="보안"
+                    <TextBlock Text="{l:Tr '보안', 'Security'}"
                                Classes="section-title" />
 
-                    <controls:SettingsCard Header="PIN 변경"
-                                           Description="관리 화면을 열거나 잠긴 앱을 실행할 때 사용하는 기본 PIN을 변경합니다."
+                    <controls:SettingsCard Header="{l:Tr 'PIN 변경', 'Change PIN'}"
+                                           Description="{l:Tr '관리 화면을 열거나 잠긴 앱을 실행할 때 사용하는 기본 PIN을 변경합니다.', 'Changes the default PIN used to open this window and locked apps.'}"
                                            CardMessage="{Binding PinMessage}"
                                            IsCardMessageError="{Binding IsPinError}">
                         <controls:SettingsCard.ActionContent>
                             <Button x:Name="ChangePinButton"
-                                    Content="PIN 변경"
+                                    Content="{l:Tr 'PIN 변경', 'Change PIN'}"
                                     MinWidth="104"
                                     Click="OnChangePinClick"
-                                    AutomationProperties.Name="PIN 변경" />
+                                    AutomationProperties.Name="{l:Tr 'PIN 변경', 'Change PIN'}" />
                         </controls:SettingsCard.ActionContent>
                     </controls:SettingsCard>
 
-                    <controls:SettingsCard Header="자리를 비우면 자동 잠금"
-                                           Description="지정한 시간 동안 입력이 없으면 보호 중인 앱을 자동으로 다시 잠급니다."
+                    <controls:SettingsCard Header="{l:Tr '자리를 비우면 자동 잠금', 'Lock automatically when away'}"
+                                           Description="{l:Tr '지정한 시간 동안 입력이 없으면 보호 중인 앱을 자동으로 다시 잠급니다.', 'Locks protected apps again after this much time without input.'}"
                                            CardMessage="{Binding IdleLockError}"
                                            IsCardMessageError="True">
                         <controls:SettingsCard.ActionContent>
                             <ComboBox ItemsSource="{Binding IdleLockOptions}"
                                       SelectedItem="{Binding SelectedIdleLockOption, Mode=TwoWay}"
                                       MinWidth="148"
-                                      AutomationProperties.Name="자리를 비우면 자동 잠금 시간">
+                                      AutomationProperties.Name="{l:Tr '자리를 비우면 자동 잠금 시간', 'Idle time before automatic lock'}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:IdleLockOption">
                                         <TextBlock Text="{Binding Label}" />
@@ -61,68 +62,80 @@
                         </controls:SettingsCard.ActionContent>
                     </controls:SettingsCard>
 
-                    <controls:SettingsCard Header="Win32 일반 앱 실행 시 PIN 묻기"
-                                           TagText="실험 기능"
-                                           Description="잠긴 일반 실행 파일(Win32)을 열 때 바로 차단하는 대신 PIN 입력 창을 띄워 허용합니다."
+                    <controls:SettingsCard Header="{l:Tr 'Win32 일반 앱 실행 시 PIN 묻기', 'Ask for PIN when a Win32 app starts'}"
+                                           TagText="{l:Tr '실험 기능', 'Experimental'}"
+                                           Description="{l:Tr '잠긴 일반 실행 파일(Win32)을 열 때 바로 차단하는 대신 PIN 입력 창을 띄워 허용합니다.', 'Shows a PIN prompt for a locked Win32 program instead of just blocking it.'}"
                                            CardMessage="{Binding LaunchGateError}"
                                            IsCardMessageError="True">
                         <controls:SettingsCard.ActionContent>
                             <ToggleSwitch Classes="SettingToggleSwitch"
                                           IsChecked="{Binding EnableLaunchGate, Mode=TwoWay}"
-                                          AutomationProperties.Name="Win32 일반 앱 실행 시 PIN 묻기" />
+                                          AutomationProperties.Name="{l:Tr 'Win32 일반 앱 실행 시 PIN 묻기', 'Ask for PIN when a Win32 app starts'}" />
                         </controls:SettingsCard.ActionContent>
                     </controls:SettingsCard>
                 </StackPanel>
 
                 <!-- 2. 일반 -->
                 <StackPanel Spacing="{StaticResource Space2}">
-                    <TextBlock Text="일반"
+                    <TextBlock Text="{l:Tr '일반', 'General'}"
                                Classes="section-title" />
 
-                    <controls:SettingsCard Header="Windows 시작 시 자동 실행"
-                                           Description="Windows에 로그인하면 트레이에서 자동으로 보호를 시작합니다."
+                    <controls:SettingsCard Header="언어 / Language"
+                                           Description="{l:Tr '화면, 트레이 메뉴, 알림에 사용할 언어입니다.', 'Language of the windows, tray menu and notifications.'}">
+                        <controls:SettingsCard.ActionContent>
+                            <ComboBox SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}"
+                                      MinWidth="148"
+                                      AutomationProperties.Name="Language">
+                                <ComboBoxItem Content="한국어" />
+                                <ComboBoxItem Content="English" />
+                            </ComboBox>
+                        </controls:SettingsCard.ActionContent>
+                    </controls:SettingsCard>
+
+                    <controls:SettingsCard Header="{l:Tr 'Windows 시작 시 자동 실행', 'Start with Windows'}"
+                                           Description="{l:Tr 'Windows에 로그인하면 트레이에서 자동으로 보호를 시작합니다.', 'Starts protection in the tray when you sign in to Windows.'}"
                                            CardMessage="{Binding StartWithWindowsError}"
                                            IsCardMessageError="True">
                         <controls:SettingsCard.ActionContent>
                             <ToggleSwitch Classes="SettingToggleSwitch"
                                           IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
-                                          AutomationProperties.Name="Windows 시작 시 자동 실행" />
+                                          AutomationProperties.Name="{l:Tr 'Windows 시작 시 자동 실행', 'Start with Windows'}" />
                         </controls:SettingsCard.ActionContent>
                     </controls:SettingsCard>
 
-                    <controls:SettingsCard Header="창을 닫으면 트레이로 숨기기"
-                                           Description="창 닫기 버튼을 눌러도 앱을 종료하지 않고 시스템 트레이에서 보호를 유지합니다."
+                    <controls:SettingsCard Header="{l:Tr '창을 닫으면 트레이로 숨기기', 'Hide to tray when closed'}"
+                                           Description="{l:Tr '창 닫기 버튼을 눌러도 앱을 종료하지 않고 시스템 트레이에서 보호를 유지합니다.', 'Closing the window keeps the app protecting from the system tray.'}"
                                            CardMessage="{Binding CloseToBackgroundError}"
                                            IsCardMessageError="True">
                         <controls:SettingsCard.ActionContent>
                             <ToggleSwitch Classes="SettingToggleSwitch"
                                           IsChecked="{Binding CloseToBackground, Mode=TwoWay}"
-                                          AutomationProperties.Name="창을 닫으면 트레이로 숨기기" />
+                                          AutomationProperties.Name="{l:Tr '창을 닫으면 트레이로 숨기기', 'Hide to tray when closed'}" />
                         </controls:SettingsCard.ActionContent>
                     </controls:SettingsCard>
                 </StackPanel>
 
                 <!-- 보호 상태 -->
                 <StackPanel Spacing="{StaticResource Space2}">
-                    <TextBlock Text="보호 상태"
+                    <TextBlock Text="{l:Tr '보호 상태', 'Protection status'}"
                                Classes="section-title" />
 
-                    <controls:SettingsCard Header="보호 서비스"
+                    <controls:SettingsCard Header="{l:Tr '보호 서비스', 'Protection service'}"
                                            Description="{Binding ProtectionServiceText}" />
 
-                    <controls:SettingsCard Header="정책 적용"
+                    <controls:SettingsCard Header="{l:Tr '정책 적용', 'Policy'}"
                                            Description="{Binding ProtectionRevisionText}" />
 
-                    <controls:SettingsCard Header="창 에이전트"
+                    <controls:SettingsCard Header="{l:Tr '창 에이전트', 'Window agent'}"
                                            Description="{Binding ProtectionAgentText}" />
 
-                    <controls:SettingsCard Header="변조 감지"
+                    <controls:SettingsCard Header="{l:Tr '변조 감지', 'Tamper detection'}"
                                            Description="{Binding ProtectionTamperText}" />
                 </StackPanel>
 
                 <!-- 최근 활동 기록: 요약 · 필터 · 날짜별 타임라인 -->
                 <StackPanel Spacing="{StaticResource Space2}">
-                    <TextBlock Text="최근 활동 기록"
+                    <TextBlock Text="{l:Tr '최근 활동 기록', 'Recent activity'}"
                                Classes="section-title" />
 
                     <Border Padding="16"
@@ -130,7 +143,7 @@
                             BorderThickness="1"
                             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                         <StackPanel Spacing="{StaticResource Space2}">
-                            <TextBlock Text="기록된 잠금·해제·차단 활동이 아직 없습니다."
+                            <TextBlock Text="{l:Tr '기록된 잠금·해제·차단 활동이 아직 없습니다.', 'No lock, unlock or block activity yet.'}"
                                        Classes="caption"
                                        IsVisible="{Binding HasNoRecentActivities}" />
 
@@ -148,7 +161,7 @@
                                               ItemsSource="{Binding ActivityTypeFilters}"
                                               SelectedItem="{Binding SelectedActivityTypeFilter, Mode=TwoWay}"
                                               MinWidth="120"
-                                              AutomationProperties.Name="활동 유형 필터">
+                                              AutomationProperties.Name="{l:Tr '활동 유형 필터', 'Activity type filter'}">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:ActivityFilterOption">
                                                 <TextBlock Text="{Binding Label}" />
@@ -160,7 +173,7 @@
                                               SelectedItem="{Binding SelectedActivityAppFilter, Mode=TwoWay}"
                                               MinWidth="140"
                                               MaxWidth="220"
-                                              AutomationProperties.Name="앱 필터">
+                                              AutomationProperties.Name="{l:Tr '앱 필터', 'App filter'}">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:ActivityFilterOption">
                                                 <TextBlock Text="{Binding Label}"
@@ -169,13 +182,13 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
                                     <Button Grid.Column="3"
-                                            Content="필터 해제"
+                                            Content="{l:Tr '필터 해제', 'Clear filters'}"
                                             Click="OnClearActivityFiltersClick"
                                             IsVisible="{Binding IsActivityFiltered}"
-                                            AutomationProperties.Name="활동 필터 해제" />
+                                            AutomationProperties.Name="{l:Tr '활동 필터 해제', 'Clear activity filters'}" />
                                 </Grid>
 
-                                <TextBlock Text="조건에 맞는 활동이 없습니다."
+                                <TextBlock Text="{l:Tr '조건에 맞는 활동이 없습니다.', 'No activity matches these filters.'}"
                                            Classes="caption"
                                            IsVisible="{Binding HasNoFilterMatch}" />
 
@@ -254,7 +267,7 @@
                 <!-- 3. 단축키 -->
                 <StackPanel Spacing="{StaticResource Space2}">
                     <StackPanel Spacing="{StaticResource Space1}">
-                        <TextBlock Text="단축키"
+                        <TextBlock Text="{l:Tr '단축키', 'Keyboard shortcuts'}"
                                    Classes="section-title" />
                         <TextBlock Text="{Binding HotkeySummaryMessage}"
                                    Classes="caption"
@@ -278,9 +291,9 @@
                                         <TextBox Classes="HotkeyBox"
                                                  Text="{Binding HotkeyText, Mode=OneWay}"
                                                  IsReadOnly="True"
-                                                 Watermark="키 입력"
+                                                 Watermark="{l:Tr '키 입력', 'Press keys'}"
                                                  Tag="{Binding ActionKey}"
-                                                 ToolTip.Tip="클릭한 뒤 사용할 키 조합을 누르세요."
+                                                 ToolTip.Tip="{l:Tr '클릭한 뒤 사용할 키 조합을 누르세요.', 'Click, then press the key combination.'}"
                                                  AutomationProperties.Name="{Binding DisplayName}" />
                                     </controls:SettingsCard.ActionContent>
                                 </controls:SettingsCard>
@@ -291,11 +304,11 @@
 
                 <!-- 4. 업데이트·정보 -->
                 <StackPanel Spacing="{StaticResource Space2}">
-                    <TextBlock Text="업데이트·정보"
+                    <TextBlock Text="{l:Tr '업데이트·정보', 'Updates and about'}"
                                Classes="section-title" />
 
-                    <controls:SettingsCard Header="업데이트 채널"
-                                           Description="정식은 검증된 릴리스만 받고, 베타는 사전 릴리스까지 먼저 받습니다."
+                    <controls:SettingsCard Header="{l:Tr '업데이트 채널', 'Update channel'}"
+                                           Description="{l:Tr '정식은 검증된 릴리스만 받고, 베타는 사전 릴리스까지 먼저 받습니다.', 'Stable gets tested releases only. Beta also gets prereleases.'}"
                                            CardMessage="{Binding UpdateChannelError}"
                                            IsCardMessageError="True">
                         <controls:SettingsCard.ActionContent>
@@ -303,18 +316,18 @@
                                         Spacing="{StaticResource Space4}"
                                         VerticalAlignment="Center">
                                 <RadioButton GroupName="SettingsUpdateChannelGroup"
-                                             Content="정식"
+                                             Content="{l:Tr '정식', 'Stable'}"
                                              IsChecked="{Binding IsStableChannel, Mode=TwoWay}"
-                                             AutomationProperties.Name="정식 채널" />
+                                             AutomationProperties.Name="{l:Tr '정식 채널', 'Stable channel'}" />
                                 <RadioButton GroupName="SettingsUpdateChannelGroup"
-                                             Content="베타"
+                                             Content="{l:Tr '베타', 'Beta'}"
                                              IsChecked="{Binding IsBetaChannel, Mode=TwoWay}"
-                                             AutomationProperties.Name="베타 채널" />
+                                             AutomationProperties.Name="{l:Tr '베타 채널', 'Beta channel'}" />
                             </StackPanel>
                         </controls:SettingsCard.ActionContent>
                     </controls:SettingsCard>
 
-                    <controls:SettingsCard Header="현재 버전 및 업데이트"
+                    <controls:SettingsCard Header="{l:Tr '현재 버전 및 업데이트', 'Version and updates'}"
                                            Description="{Binding CurrentVersionDisplay}"
                                            CardMessage="{Binding UpdateStatusMessage}"
                                            IsCardMessageError="{Binding IsUpdateStatusError}">
@@ -323,7 +336,7 @@
                                     MinWidth="116"
                                     IsEnabled="{Binding CanCheckForUpdates}"
                                     Click="OnCheckForUpdatesClick"
-                                    AutomationProperties.Name="업데이트 확인" />
+                                    AutomationProperties.Name="{l:Tr '업데이트 확인', 'Check for updates'}" />
                         </controls:SettingsCard.ActionContent>
 
                         <controls:SettingsCard.FooterContent>
@@ -336,21 +349,21 @@
                                         MinWidth="104"
                                         IsEnabled="{Binding CanInstallUpdate}"
                                         Click="OnInstallUpdateClick"
-                                        AutomationProperties.Name="새 업데이트 지금 설치" />
+                                        AutomationProperties.Name="{l:Tr '새 업데이트 지금 설치', 'Install the new update now'}" />
                             </StackPanel>
                         </controls:SettingsCard.FooterContent>
                     </controls:SettingsCard>
 
-                    <controls:SettingsCard Header="앱 정보"
+                    <controls:SettingsCard Header="{l:Tr '앱 정보', 'About'}"
                                            Description="{Binding DeveloperDisplay}" />
 
-                    <controls:SettingsCard Header="라이선스 (MIT License)"
-                                           Description="오픈 소스 MIT 라이선스로 배포됩니다. 설정과 PIN 해시는 로컬에만 저장되며 외부로 전송되지 않습니다.">
+                    <controls:SettingsCard Header="{l:Tr '라이선스 (MIT License)', 'License (MIT License)'}"
+                                           Description="{l:Tr '오픈 소스 MIT 라이선스로 배포됩니다. 설정과 PIN 해시는 로컬에만 저장되며 외부로 전송되지 않습니다.', 'Distributed under the open source MIT license. Settings and PIN hashes stay on this PC and are never sent anywhere.'}">
                         <controls:SettingsCard.ActionContent>
                             <Button Content="{Binding LicenseToggleButtonText}"
                                     MinWidth="104"
                                     Click="OnToggleLicenseClick"
-                                    AutomationProperties.Name="MIT 라이선스 전문 보기" />
+                                    AutomationProperties.Name="{l:Tr 'MIT 라이선스 전문 보기', 'Show the full MIT license'}" />
                         </controls:SettingsCard.ActionContent>
 
                         <controls:SettingsCard.FooterContent>

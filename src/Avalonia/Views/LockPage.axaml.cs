@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Platform;
 
 namespace WindowsAppProtector.Views;
@@ -55,7 +56,7 @@ public partial class LockPage : UserControl
         ForgotPinPopup.IsOpen = false;
 
         SubtitleText.Text = string.IsNullOrWhiteSpace(subtitle)
-            ? "PIN을 입력해 관리 화면을 여세요"
+            ? Loc.T("PIN을 입력해 관리 화면을 여세요", "Enter your PIN to open the app")
             : subtitle;
 
         PinInputControl.IsEnabled = true;
@@ -83,7 +84,7 @@ public partial class LockPage : UserControl
         _hasLoadFailure = false;
         ResetShackleVisual();
         ForgotPinPopup.IsOpen = false;
-        SubtitleText.Text = "보호 설정을 불러오는 중입니다...";
+        SubtitleText.Text = Loc.T("보호 설정을 불러오는 중입니다...", "Loading protection settings...");
         PinInputControl.Pin = string.Empty;
         PinInputControl.ErrorText = null;
         PinInputControl.IsEnabled = false;
@@ -134,6 +135,9 @@ public partial class LockPage : UserControl
 
     private void OnForgotPinClick(object? sender, RoutedEventArgs e)
     {
+        ForgotPinHelpText.Text = Loc.T(
+            "관리자 계정으로 앱을 재설치하거나, 보호 설정 파일(%ProgramData%\\Windows App Protector\\config.json)을 초기화한 뒤 새 PIN을 설정하세요.",
+            "Reinstall the app with an administrator account, or reset the protection settings file (%ProgramData%\\Windows App Protector\\config.json) and set a new PIN.");
         ForgotPinPopup.IsOpen = !ForgotPinPopup.IsOpen;
     }
 
@@ -177,7 +181,7 @@ public partial class LockPage : UserControl
         var pin = PinInputControl.Pin;
         if (pin.Length < 4)
         {
-            PinInputControl.ErrorText = "PIN은 4자리 이상 입력하세요.";
+            PinInputControl.ErrorText = Loc.T("PIN은 4자리 이상 입력하세요.", "Enter at least 4 digits.");
             PinInputControl.Shake();
             PinInputControl.FocusInput();
             return;
@@ -217,13 +221,17 @@ public partial class LockPage : UserControl
             var exponent = Math.Min(_failedPinAttempts - MaxPinAttemptsBeforeLockout, 10);
             var lockout = TimeSpan.FromTicks(Math.Min(BasePinLockout.Ticks << exponent, MaxPinLockout.Ticks));
             _pinLockoutUntil = DateTimeOffset.Now + lockout;
-            PinInputControl.ErrorText = $"PIN이 {_failedPinAttempts}회 틀렸습니다. {Math.Ceiling(lockout.TotalSeconds):0}초 동안 입력할 수 없습니다.";
+            PinInputControl.ErrorText = Loc.T(
+                $"PIN이 {_failedPinAttempts}회 틀렸습니다. {Math.Ceiling(lockout.TotalSeconds):0}초 동안 입력할 수 없습니다.",
+                $"Wrong PIN {_failedPinAttempts} times. Input is blocked for {Math.Ceiling(lockout.TotalSeconds):0} seconds.");
             _lockoutTimer.Start();
         }
         else
         {
             var remaining = MaxPinAttemptsBeforeLockout - _failedPinAttempts;
-            PinInputControl.ErrorText = $"PIN이 틀렸습니다. {remaining}번 더 틀리면 {(int)BasePinLockout.TotalSeconds}초 동안 입력할 수 없습니다.";
+            PinInputControl.ErrorText = Loc.T(
+                $"PIN이 틀렸습니다. {remaining}번 더 틀리면 {(int)BasePinLockout.TotalSeconds}초 동안 입력할 수 없습니다.",
+                $"Wrong PIN. After {remaining} more wrong tries input is blocked for {(int)BasePinLockout.TotalSeconds} seconds.");
         }
 
         PinInputControl.Pin = string.Empty;
@@ -237,7 +245,9 @@ public partial class LockPage : UserControl
         var remaining = _pinLockoutUntil - DateTimeOffset.Now;
         if (remaining > TimeSpan.Zero)
         {
-            PinInputControl.ErrorText = $"PIN 입력 오류가 반복되었습니다. {Math.Ceiling(remaining.TotalSeconds):0}초 후 다시 시도하세요.";
+            PinInputControl.ErrorText = Loc.T(
+                $"PIN 입력 오류가 반복되었습니다. {Math.Ceiling(remaining.TotalSeconds):0}초 후 다시 시도하세요.",
+                $"Too many wrong PINs. Try again in {Math.Ceiling(remaining.TotalSeconds):0} seconds.");
         }
     }
 

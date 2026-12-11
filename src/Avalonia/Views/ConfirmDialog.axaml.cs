@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using WindowsAppProtector.Localization;
 
 namespace WindowsAppProtector.Views;
 
@@ -13,8 +14,8 @@ public partial class ConfirmDialog : Window
     public ConfirmDialog(
         string title,
         string message,
-        string confirmLabel = "제거",
-        string cancelLabel = "취소",
+        string? confirmLabel = null,
+        string? cancelLabel = null,
         bool isDanger = true)
     {
         InitializeComponent();
@@ -22,8 +23,8 @@ public partial class ConfirmDialog : Window
         Title = title;
         DialogTitleText.Text = title;
         DialogMessageText.Text = message;
-        ConfirmButton.Content = confirmLabel;
-        CancelButton.Content = cancelLabel;
+        ConfirmButton.Content = confirmLabel ?? Loc.T("제거", "Remove");
+        CancelButton.Content = cancelLabel ?? Loc.T("취소", "Cancel");
         ConfirmButton.Classes.Set("Danger", isDanger);
         ConfirmButton.Classes.Set("Primary", !isDanger);
     }
@@ -32,8 +33,8 @@ public partial class ConfirmDialog : Window
         Window owner,
         string title,
         string message,
-        string confirmLabel = "제거",
-        string cancelLabel = "취소",
+        string? confirmLabel = null,
+        string? cancelLabel = null,
         bool isDanger = true)
     {
         var dialog = new ConfirmDialog(title, message, confirmLabel, cancelLabel, isDanger);

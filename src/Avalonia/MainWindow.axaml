@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:WindowsAppProtector.Localization"
         xmlns:views="using:WindowsAppProtector.Views"
         x:Class="WindowsAppProtector.MainWindow"
         Title="App PIN Guard"
@@ -49,7 +50,7 @@
                     VerticalAlignment="Center"
                     IsVisible="False"
                     Click="OnLockNowClick"
-                    AutomationProperties.Name="지금 잠그기">
+                    AutomationProperties.Name="{l:Tr '지금 잠그기', 'Lock now'}">
                 <StackPanel Orientation="Horizontal"
                             Spacing="6"
                             VerticalAlignment="Center">
@@ -61,7 +62,7 @@
                           StrokeLineCap="Round"
                           StrokeJoin="Round"
                           VerticalAlignment="Center" />
-                    <TextBlock Text="지금 잠그기"
+                    <TextBlock Text="{l:Tr '지금 잠그기', 'Lock now'}"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
@@ -87,8 +88,8 @@
                             <Button x:Name="NavAppsButton"
                                     Classes="NavRailItem selected"
                                     Click="OnNavAppsClick"
-                                    ToolTip.Tip="보호 앱"
-                                    AutomationProperties.Name="보호 앱">
+                                    ToolTip.Tip="{l:Tr '보호 앱', 'Protected apps'}"
+                                    AutomationProperties.Name="{l:Tr '보호 앱', 'Protected apps'}">
                                 <StackPanel Orientation="Horizontal"
                                             Spacing="{StaticResource Space3}"
                                             VerticalAlignment="Center">
@@ -100,7 +101,7 @@
                                           StrokeJoin="Round"
                                           VerticalAlignment="Center" />
                                     <TextBlock x:Name="NavAppsLabel"
-                                               Text="보호 앱"
+                                               Text="{l:Tr '보호 앱', 'Protected apps'}"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -108,8 +109,8 @@
                             <Button x:Name="NavSettingsButton"
                                     Classes="NavRailItem"
                                     Click="OnNavSettingsClick"
-                                    ToolTip.Tip="설정"
-                                    AutomationProperties.Name="설정">
+                                    ToolTip.Tip="{l:Tr '설정', 'Settings'}"
+                                    AutomationProperties.Name="{l:Tr '설정', 'Settings'}">
                                 <StackPanel Orientation="Horizontal"
                                             Spacing="{StaticResource Space3}"
                                             VerticalAlignment="Center">
@@ -121,7 +122,7 @@
                                           StrokeLineCap="Round"
                                           VerticalAlignment="Center" />
                                     <TextBlock x:Name="NavSettingsLabel"
-                                               Text="설정"
+                                               Text="{l:Tr '설정', 'Settings'}"
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -140,7 +141,7 @@
                                 Classes="InfoBar"
                                 Margin="32,16,32,0"
                                 IsVisible="False"
-                                AutomationProperties.Name="알림">
+                                AutomationProperties.Name="{l:Tr '알림', 'Notifications'}">
                             <Grid ColumnDefinitions="Auto,*,Auto,Auto"
                                   ColumnSpacing="12">
                                 <Path x:Name="InfoBarIcon"
@@ -181,7 +182,7 @@
                                         Padding="6,4"
                                         VerticalAlignment="Center"
                                         Click="OnDismissNotificationClick"
-                                        AutomationProperties.Name="알림 닫기" />
+                                        AutomationProperties.Name="{l:Tr '알림 닫기', 'Close notification'}" />
                             </Grid>
                         </Border>
 

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Services;
 using WindowsAppProtector.ViewModels;
 
@@ -82,7 +83,7 @@ public partial class AppDetailPane : UserControl
         {
             App.WriteCrashLog(ex);
             toggle.IsChecked = _viewModel.IsLocked;
-            _notificationService?.Error($"잠금 상태를 바꿀 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"잠금 상태를 바꿀 수 없습니다. ({ex.Message})", $"Could not change the lock state. ({ex.Message})"));
         }
     }
 
@@ -104,7 +105,7 @@ public partial class AppDetailPane : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"실행 정책을 저장할 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"실행 정책을 저장할 수 없습니다. ({ex.Message})", $"Could not save the launch policy. ({ex.Message})"));
         }
     }
 
@@ -124,9 +125,11 @@ public partial class AppDetailPane : UserControl
 
         var confirmed = await ConfirmDialog.ShowAsync(
             owner,
-            title: "목록에서 제거",
-            message: $"‘{app.Name}’ 앱을 보호 목록에서 제거할까요? 제거하면 실행할 때 PIN을 묻지 않습니다.",
-            confirmLabel: "제거");
+            title: Loc.T("목록에서 제거", "Remove from list"),
+            message: Loc.T(
+                $"‘{app.Name}’ 앱을 보호 목록에서 제거할까요? 제거하면 실행할 때 PIN을 묻지 않습니다.",
+                $"Remove ‘{app.Name}’ from the protected list? It will no longer ask for a PIN."),
+            confirmLabel: Loc.T("제거", "Remove"));
 
         if (!confirmed)
         {
@@ -141,7 +144,7 @@ public partial class AppDetailPane : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"앱을 목록에서 제거할 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"앱을 목록에서 제거할 수 없습니다. ({ex.Message})", $"Could not remove the app from the list. ({ex.Message})"));
         }
     }
 }

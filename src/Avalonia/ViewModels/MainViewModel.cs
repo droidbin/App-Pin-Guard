@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.Serialization.Json;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Models;
 using WindowsAppProtector.Platform;
 using WindowsAppProtector.Services;
@@ -17,8 +18,9 @@ namespace WindowsAppProtector.ViewModels;
 /// </summary>
 public class MainViewModel : ObservableObject
 {
-    private const string ServiceNotAppliedMessage =
-        "보호 서비스가 아직 변경 사항을 적용하지 않았습니다. 서비스 상태를 확인하세요.";
+    private static string ServiceNotAppliedMessage => Loc.T(
+        "보호 서비스가 아직 변경 사항을 적용하지 않았습니다. 서비스 상태를 확인하세요.",
+        "The protection service has not applied the changes yet. Check the service status.");
 
     private readonly INotificationService? notificationService;
     private readonly PolicyChangeNotifier policyNotifier = new();
@@ -32,7 +34,7 @@ public class MainViewModel : ObservableObject
     private StatusDocument? serviceStatus;
     private bool protectionEnabled;
     private string searchText = string.Empty;
-    private string statusText = "잠금 상태: 대기";
+    private string statusText = Loc.T("잠금 상태: 대기", "Lock status: waiting");
     private string hotkeyValidationMessage = string.Empty;
     private bool canSaveHotkeys = true;
     private bool autoLockSuppressedUntilActive;
@@ -102,11 +104,14 @@ public class MainViewModel : ObservableObject
         serviceState is ProtectionServiceState.Stopped or ProtectionServiceState.NotInstalled ||
         lastPolicySyncFailed;
 
-    public string LockedSummarySentence => LockedAppCount > 0
-        ? $"앱 {LockedAppCount}개가 잠겨 있습니다."
-        : "잠긴 앱이 없습니다.";
+    public string LockedSummarySentence => LockedAppCount switch
+    {
+        0 => Loc.T("잠긴 앱이 없습니다.", "No apps are locked."),
+        1 => Loc.T("앱 1개가 잠겨 있습니다.", "1 app is locked."),
+        var count => Loc.T($"앱 {count}개가 잠겨 있습니다.", $"{count} apps are locked."),
+    };
 
-    public string StatusSentence => $"{LockedSummarySentence} 보호 서비스 정상 작동 중.";
+    public string StatusSentence => $"{LockedSummarySentence} " + Loc.T("보호 서비스 정상 작동 중.", "The protection service is running.");
 
     public string ServiceWarningSentence
     {
@@ -114,12 +119,12 @@ public class MainViewModel : ObservableObject
         {
             var reason = serviceState switch
             {
-                ProtectionServiceState.NotInstalled => "보호 서비스가 설치되어 있지 않습니다.",
-                ProtectionServiceState.Stopped => "보호 서비스가 꺼져 있습니다.",
+                ProtectionServiceState.NotInstalled => Loc.T("보호 서비스가 설치되어 있지 않습니다.", "The protection service is not installed."),
+                ProtectionServiceState.Stopped => Loc.T("보호 서비스가 꺼져 있습니다.", "The protection service is stopped."),
                 _ when lastPolicySyncFailed && !string.IsNullOrWhiteSpace(lastPolicySyncError) =>
-                    $"정책 동기화에 실패했습니다. ({lastPolicySyncError})",
-                _ when lastPolicySyncFailed => "정책 동기화에 실패했습니다.",
-                _ => "보호 서비스 상태를 확인할 수 없습니다.",
+                    Loc.T($"정책 동기화에 실패했습니다. ({lastPolicySyncError})", $"Policy sync failed. ({lastPolicySyncError})"),
+                _ when lastPolicySyncFailed => Loc.T("정책 동기화에 실패했습니다.", "Policy sync failed."),
+                _ => Loc.T("보호 서비스 상태를 확인할 수 없습니다.", "The protection service status is unknown."),
             };
 
             return $"{LockedSummarySentence} {reason}";
@@ -130,19 +135,22 @@ public class MainViewModel : ObservableObject
 
     public string ProtectionServiceText => serviceState switch
     {
-        ProtectionServiceState.Running when serviceStatus is { PolicyError: { Length: > 0 } } => "실행 중 (정책 오류)",
-        ProtectionServiceState.Running when serviceStatus is { Healthy: false } => "실행 중 (확인 필요)",
-        ProtectionServiceState.Running => "실행 중",
-        ProtectionServiceState.Stopped => "중지됨",
-        ProtectionServiceState.NotInstalled => "설치되지 않음",
-        _ => "확인할 수 없음",
+        ProtectionServiceState.Running when serviceStatus is { PolicyError: { Length: > 0 } } =>
+            Loc.T("실행 중 (정책 오류)", "Running (policy error)"),
+        ProtectionServiceState.Running when serviceStatus is { Healthy: false } =>
+            Loc.T("실행 중 (확인 필요)", "Running (needs attention)"),
+        ProtectionServiceState.Running => Loc.T("실행 중", "Running"),
+        ProtectionServiceState.Stopped => Loc.T("중지됨", "Stopped"),
+        ProtectionServiceState.NotInstalled => Loc.T("설치되지 않음", "Not installed"),
+        _ => Loc.T("확인할 수 없음", "Unknown"),
     };
 
     public string ProtectionRevisionText => serviceStatus is null
-        ? "적용된 버전: 확인할 수 없음"
+        ? Loc.T("적용된 버전: 확인할 수 없음", "Applied version: unknown")
         : serviceStatus.AppliedRevision >= policy.Revision
-            ? $"적용된 버전: {serviceStatus.AppliedRevision} (최신)"
-            : $"적용된 버전: {serviceStatus.AppliedRevision} / 저장된 버전: {policy.Revision}";
+            ? Loc.T($"적용된 버전: {serviceStatus.AppliedRevision} (최신)", $"Applied version: {serviceStatus.AppliedRevision} (current)")
+            : Loc.T($"적용된 버전: {serviceStatus.AppliedRevision} / 저장된 버전: {policy.Revision}",
+                $"Applied version: {serviceStatus.AppliedRevision} / saved version: {policy.Revision}");
 
     public string ProtectionAgentText
     {
@@ -150,11 +158,13 @@ public class MainViewModel : ObservableObject
         {
             if (serviceStatus is null || serviceStatus.Agents.Count == 0)
             {
-                return "창 에이전트: 실행 중인 세션 없음";
+                return Loc.T("창 에이전트: 실행 중인 세션 없음", "Window agent: no running session");
             }
 
             var running = serviceStatus.Agents.Count(agent => agent.State == "running");
-            return $"창 에이전트: 세션 {serviceStatus.Agents.Count}개 중 {running}개 실행 중";
+            return Loc.T(
+                $"창 에이전트: 세션 {serviceStatus.Agents.Count}개 중 {running}개 실행 중",
+                $"Window agent: running in {running} of {serviceStatus.Agents.Count} sessions");
         }
     }
 
@@ -164,8 +174,9 @@ public class MainViewModel : ObservableObject
         {
             var latest = serviceStatus?.TamperEvents.FirstOrDefault();
             return latest is null
-                ? "최근 변조 감지: 없음"
-                : $"최근 변조 감지: {FormatLocal(latest.AtUtc)} {latest.Detail}";
+                ? Loc.T("최근 변조 감지: 없음", "Last tampering detected: none")
+                : Loc.T($"최근 변조 감지: {FormatLocal(latest.AtUtc)} {latest.Detail}",
+                    $"Last tampering detected: {FormatLocal(latest.AtUtc)} {latest.Detail}");
         }
     }
 
@@ -360,7 +371,9 @@ public class MainViewModel : ObservableObject
                 }
             }
 
-            ReportStatus($"{app.Name} 실행 정책을 저장했습니다.", NotificationSeverity.Success);
+            ReportStatus(
+                Loc.T($"{app.Name} 실행 정책을 저장했습니다.", $"Saved the launch policy for {app.Name}."),
+                NotificationSeverity.Success);
             return true;
         }
 
@@ -369,9 +382,18 @@ public class MainViewModel : ObservableObject
 
     public ObservableCollection<HotkeySettingViewModel> Hotkeys { get; } = new()
     {
-        new("show-window", "창 보이기/숨기기", "백그라운드 실행 중인 앱 창을 전환합니다.", "Ctrl+Alt+W"),
-        new("lock-all", "목록 잠금", "현재 앱 목록의 잠금을 활성화합니다.", "Ctrl+Shift+L"),
-        new("unlock-all", "목록 해제", "현재 앱 목록의 잠금을 해제합니다.", "Ctrl+Shift+U"),
+        new("show-window",
+            () => Loc.T("창 보이기/숨기기", "Show or hide window"),
+            () => Loc.T("백그라운드 실행 중인 앱 창을 전환합니다.", "Toggles this window while the app runs in the background."),
+            "Ctrl+Alt+W"),
+        new("lock-all",
+            () => Loc.T("목록 잠금", "Lock all"),
+            () => Loc.T("현재 앱 목록의 잠금을 활성화합니다.", "Locks every app in the list."),
+            "Ctrl+Shift+L"),
+        new("unlock-all",
+            () => Loc.T("목록 해제", "Unlock all"),
+            () => Loc.T("현재 앱 목록의 잠금을 해제합니다.", "Unlocks every app in the list."),
+            "Ctrl+Shift+U"),
     };
 
     public async Task InitializeAsync()
@@ -396,6 +418,7 @@ public class MainViewModel : ObservableObject
         policy = loaded.loadedPolicy;
         secrets = loaded.loadedSecrets;
         ui = loaded.loadedUi;
+        Loc.Set(ui.Language);
         OnPropertyChanged(nameof(CloseToBackground));
         OnPropertyChanged(nameof(CloseAppsOnLock));
         OnPropertyChanged(nameof(StartWithWindows));
@@ -434,11 +457,40 @@ public class MainViewModel : ObservableObject
         ServiceState = state;
     }
 
+    /// <summary>Rebuilds every text this view model produced, after the language changed.</summary>
+    public void RefreshLocalizedText()
+    {
+        RefreshApps();
+        foreach (var hotkey in Hotkeys) hotkey.RefreshLocalizedText();
+        ValidateHotkeys();
+        RefreshRecentActivities();
+        NotifyProtectionCardChanged();
+        UpdateStatus();
+    }
+
+    public async Task SetLanguageAsync(string language)
+    {
+        var next = Loc.Resolve(language, CultureInfo.CurrentUICulture.Name);
+        if (ui.Language == next && Loc.Language == next) return;
+        ui.Language = next;
+        Loc.Set(next);
+        try
+        {
+            await uiStore.SaveAsync(ui);
+        }
+        catch (Exception ex)
+        {
+            App.WriteCrashLog(ex);
+            ReportStatus(Loc.T($"설정을 저장할 수 없습니다: {ex.Message}", $"Could not save the setting: {ex.Message}"),
+                NotificationSeverity.Error);
+        }
+    }
+
     public async Task RestartServiceAsync()
     {
         try
         {
-            ReportStatus("보호 서비스를 다시 시작하는 중입니다...", NotificationSeverity.Info);
+            ReportStatus(Loc.T("보호 서비스를 다시 시작하는 중입니다...", "Restarting the protection service..."), NotificationSeverity.Info);
             await ProtectionService.RestartServiceAsync();
             await RefreshServiceStatusAsync();
 
@@ -449,13 +501,16 @@ public class MainViewModel : ObservableObject
                 LastPolicySyncFailed = false;
                 LastPolicySyncError = string.Empty;
                 ServiceState = ProtectionServiceState.Running;
-                ReportStatus("보호 서비스를 다시 시작하고 정책을 적용했습니다.", NotificationSeverity.Success);
+                ReportStatus(Loc.T("보호 서비스를 다시 시작하고 정책을 적용했습니다.", "Restarted the protection service and applied the policy."), NotificationSeverity.Success);
             }
             else
             {
                 LastPolicySyncFailed = true;
                 LastPolicySyncError = ServiceNotAppliedMessage;
-                ReportStatus($"보호 서비스는 시작했지만 정책 적용을 확인하지 못했습니다. ({ServiceNotAppliedMessage})", NotificationSeverity.Warning);
+                ReportStatus(
+                    Loc.T($"보호 서비스는 시작했지만 정책 적용을 확인하지 못했습니다. ({ServiceNotAppliedMessage})",
+                        $"The service started but the policy was not confirmed. ({ServiceNotAppliedMessage})"),
+                    NotificationSeverity.Warning);
             }
         }
         catch (Exception ex)
@@ -516,11 +571,11 @@ public class MainViewModel : ObservableObject
         {
             if (missingFiles > 0)
             {
-                ReportStatus("실행 파일을 찾을 수 없습니다.", NotificationSeverity.Warning);
+                ReportStatus(Loc.T("실행 파일을 찾을 수 없습니다.", "The executable file was not found."), NotificationSeverity.Warning);
             }
             else if (skippedDuplicates > 0)
             {
-                ReportStatus("이미 보호 목록에 등록된 앱입니다.", NotificationSeverity.Info);
+                ReportStatus(Loc.T("이미 보호 목록에 등록된 앱입니다.", "That app is already in the list."), NotificationSeverity.Info);
             }
 
             return;
@@ -530,8 +585,8 @@ public class MainViewModel : ObservableObject
         if (!await SyncProtectionRulesAsync()) return;
         ReportStatus(
             added.Count == 1
-                ? $"{added[0].Name} 앱을 추가하고 잠갔습니다."
-                : $"앱 {added.Count}개를 추가하고 잠갔습니다.",
+                ? Loc.T($"{added[0].Name} 앱을 추가하고 잠갔습니다.", $"Added and locked {added[0].Name}.")
+                : Loc.T($"앱 {added.Count}개를 추가하고 잠갔습니다.", $"Added and locked {added.Count} apps."),
             NotificationSeverity.Success);
     }
 
@@ -619,11 +674,11 @@ public class MainViewModel : ObservableObject
         {
             if (invalidCount > 0)
             {
-                ReportStatus("선택한 앱의 실행 정보를 확인할 수 없습니다.", NotificationSeverity.Warning);
+                ReportStatus(Loc.T("선택한 앱의 실행 정보를 확인할 수 없습니다.", "Could not read how to start the selected app."), NotificationSeverity.Warning);
             }
             else if (skippedDuplicates > 0)
             {
-                ReportStatus("이미 보호 목록에 등록된 앱입니다.", NotificationSeverity.Info);
+                ReportStatus(Loc.T("이미 보호 목록에 등록된 앱입니다.", "That app is already in the list."), NotificationSeverity.Info);
             }
 
             return;
@@ -633,8 +688,8 @@ public class MainViewModel : ObservableObject
         if (!await SyncProtectionRulesAsync()) return;
         ReportStatus(
             added.Count == 1
-                ? $"{added[0].Name} 앱을 추가하고 잠갔습니다."
-                : $"앱 {added.Count}개를 추가하고 잠갔습니다.",
+                ? Loc.T($"{added[0].Name} 앱을 추가하고 잠갔습니다.", $"Added and locked {added[0].Name}.")
+                : Loc.T($"앱 {added.Count}개를 추가하고 잠갔습니다.", $"Added and locked {added.Count} apps."),
             NotificationSeverity.Success);
     }
 
@@ -682,8 +737,8 @@ public class MainViewModel : ObservableObject
         if (!await SyncProtectionRulesAsync()) return;
         ReportStatus(
             targets.Count == 1
-                ? $"{targets[0].Name} 앱을 목록에서 제거했습니다."
-                : $"선택한 앱 {targets.Count}개를 목록에서 제거했습니다.",
+                ? Loc.T($"{targets[0].Name} 앱을 목록에서 제거했습니다.", $"Removed {targets[0].Name} from the list.")
+                : Loc.T($"선택한 앱 {targets.Count}개를 목록에서 제거했습니다.", $"Removed {targets.Count} apps from the list."),
             NotificationSeverity.Success);
     }
 
@@ -752,8 +807,12 @@ public class MainViewModel : ObservableObject
         if (!await SyncProtectionRulesAsync()) return;
 
         var message = targets.Count == 1
-            ? (locking ? $"{targets[0].Name} 앱을 잠갔습니다." : $"{targets[0].Name} 앱을 열었습니다.")
-            : (locking ? $"선택한 앱 {targets.Count}개를 잠갔습니다." : $"선택한 앱 {targets.Count}개를 열었습니다.");
+            ? (locking
+                ? Loc.T($"{targets[0].Name} 앱을 잠갔습니다.", $"Locked {targets[0].Name}.")
+                : Loc.T($"{targets[0].Name} 앱을 열었습니다.", $"Unlocked {targets[0].Name}."))
+            : (locking
+                ? Loc.T($"선택한 앱 {targets.Count}개를 잠갔습니다.", $"Locked {targets.Count} apps.")
+                : Loc.T($"선택한 앱 {targets.Count}개를 열었습니다.", $"Unlocked {targets.Count} apps."));
         ReportStatus(message, NotificationSeverity.Success);
     }
 
@@ -763,7 +822,11 @@ public class MainViewModel : ObservableObject
         _ = closeRunningApps;
         if (policy.Apps.Count == 0)
         {
-            ReportStatus(enabled ? "잠글 앱이 없습니다." : "열 앱이 없습니다.", NotificationSeverity.Info);
+            ReportStatus(
+                enabled
+                    ? Loc.T("잠글 앱이 없습니다.", "There are no apps to lock.")
+                    : Loc.T("열 앱이 없습니다.", "There are no apps to unlock."),
+                NotificationSeverity.Info);
             return;
         }
 
@@ -781,8 +844,8 @@ public class MainViewModel : ObservableObject
         if (!await SyncProtectionRulesAsync()) return;
         ReportStatus(
             enabled
-                ? $"앱 {policy.Apps.Count}개를 모두 잠갔습니다."
-                : $"앱 {policy.Apps.Count}개를 모두 열었습니다.",
+                ? Loc.T($"앱 {policy.Apps.Count}개를 모두 잠갔습니다.", $"Locked all apps ({policy.Apps.Count}).")
+                : Loc.T($"앱 {policy.Apps.Count}개를 모두 열었습니다.", $"Unlocked all apps ({policy.Apps.Count})."),
             NotificationSeverity.Success);
         if (!enabled) _ = FocusRestoredWindowAsync(policy.Apps.ToList());
     }
@@ -834,7 +897,7 @@ public class MainViewModel : ObservableObject
                 return false;
             }
 
-            ReportStatus("설정이 저장되었습니다.", NotificationSeverity.Success);
+            ReportStatus(Loc.T("설정이 저장되었습니다.", "Settings saved."), NotificationSeverity.Success);
             return true;
         }
         catch (Exception ex)
@@ -846,7 +909,9 @@ public class MainViewModel : ObservableObject
                 previousIdleLockMinutes,
                 previousEnableLaunchGate,
                 previousUpdateChannel);
-            ReportStatus($"시작 프로그램 설정을 적용할 수 없습니다: {ex.Message}", NotificationSeverity.Error);
+            ReportStatus(
+                Loc.T($"시작 프로그램 설정을 적용할 수 없습니다: {ex.Message}", $"Could not apply the startup setting: {ex.Message}"),
+                NotificationSeverity.Error);
             return false;
         }
     }
@@ -897,7 +962,10 @@ public class MainViewModel : ObservableObject
 
         RefreshApps();
         if (!await SyncProtectionRulesAsync()) return false;
-        ReportStatus($"유휴 상태 {ui.IdleLockMinutes}분 경과로 보호 앱을 자동 잠금했습니다.", NotificationSeverity.Info);
+        ReportStatus(
+            Loc.T($"유휴 상태 {ui.IdleLockMinutes}분 경과로 보호 앱을 자동 잠금했습니다.",
+                $"Locked protected apps after {ui.IdleLockMinutes} idle minutes."),
+            NotificationSeverity.Info);
         return true;
     }
 
@@ -959,8 +1027,8 @@ public class MainViewModel : ObservableObject
             hotkey.HotkeyText = previousText;
             CaptureHotkeys();
             ValidateHotkeys();
-            hotkey.ValidationMessage = $"단축키를 저장할 수 없습니다: {ex.Message}";
-            ReportStatus($"단축키를 저장할 수 없습니다: {ex.Message}", NotificationSeverity.Error);
+            hotkey.ValidationMessage = Loc.T($"단축키를 저장할 수 없습니다: {ex.Message}", $"Could not save the shortcut: {ex.Message}");
+            ReportStatus(Loc.T($"단축키를 저장할 수 없습니다: {ex.Message}", $"Could not save the shortcut: {ex.Message}"), NotificationSeverity.Error);
             return false;
         }
     }
@@ -984,14 +1052,15 @@ public class MainViewModel : ObservableObject
             foreach (var hotkey in group)
             {
                 hotkey.HasDuplicate = true;
-                hotkey.ValidationMessage = "이미 다른 기능에서 사용 중입니다.";
+                hotkey.ValidationMessage = Loc.T("이미 다른 기능에서 사용 중입니다.", "Already used by another action.");
             }
         }
 
         CanSaveHotkeys = duplicateGroups.Length == 0;
         HotkeyValidationMessage = CanSaveHotkeys
-            ? "단축키를 입력하면 즉시 변경됩니다."
-            : $"중복된 단축키가 있습니다: {string.Join(", ", duplicateGroups.Select(group => group.Key))}";
+            ? Loc.T("단축키를 입력하면 즉시 변경됩니다.", "A new shortcut takes effect immediately.")
+            : Loc.T($"중복된 단축키가 있습니다: {string.Join(", ", duplicateGroups.Select(group => group.Key))}",
+                $"Duplicate shortcuts: {string.Join(", ", duplicateGroups.Select(group => group.Key))}");
     }
 
     public void ReportHotkeyRegistrationFailure(string actionKey)
@@ -1002,8 +1071,11 @@ public class MainViewModel : ObservableObject
             return;
         }
 
-        hotkey.ValidationMessage = "다른 프로그램이 사용 중인 단축키입니다.";
-        ReportStatus($"단축키 등록 실패: {hotkey.DisplayName} ({hotkey.HotkeyText})", NotificationSeverity.Warning);
+        hotkey.ValidationMessage = Loc.T("다른 프로그램이 사용 중인 단축키입니다.", "Another program is using this shortcut.");
+        ReportStatus(
+            Loc.T($"단축키 등록 실패: {hotkey.DisplayName} ({hotkey.HotkeyText})",
+                $"Could not register the shortcut: {hotkey.DisplayName} ({hotkey.HotkeyText})"),
+            NotificationSeverity.Warning);
     }
 
     // ---- saving ----------------------------------------------------------------------------------------
@@ -1044,7 +1116,9 @@ public class MainViewModel : ObservableObject
             {
                 App.WriteCrashLog(ex);
                 await ReturnToStoredPolicyAsync();
-                ReportStatus($"보호 정책을 저장하지 못했습니다. 잠금 해제 등 방금 변경한 내용은 적용되지 않았으니 잠시 후 다시 시도하세요. ({ex.Message})",
+                ReportStatus(
+                    Loc.T($"보호 정책을 저장하지 못했습니다. 잠금 해제 등 방금 변경한 내용은 적용되지 않았으니 잠시 후 다시 시도하세요. ({ex.Message})",
+                        $"Could not save the protection policy. Your last change, such as an unlock, was not applied. Try again in a moment. ({ex.Message})"),
                     NotificationSeverity.Error);
                 if (throwOnSaveFailure)
                 {
@@ -1323,8 +1397,8 @@ public class MainViewModel : ObservableObject
         if (app.Launch.AllowedMinutes > 0)
         {
             parts.Add(app.Launch.AllowedMinutes % 60 == 0
-                ? $"{app.Launch.AllowedMinutes / 60}시간 유예"
-                : $"{app.Launch.AllowedMinutes}분 유예");
+                ? Loc.T($"{app.Launch.AllowedMinutes / 60}시간 유예", $"{app.Launch.AllowedMinutes / 60} h grace")
+                : Loc.T($"{app.Launch.AllowedMinutes}분 유예", $"{app.Launch.AllowedMinutes} min grace"));
         }
 
         if (app.Launch.LockStartMinute is >= 0 and < 1440 &&
@@ -1335,7 +1409,7 @@ public class MainViewModel : ObservableObject
 
         if (app.Launch.HasOwnPin)
         {
-            parts.Add("전용 PIN");
+            parts.Add(Loc.T("전용 PIN", "Own PIN"));
         }
 
         return string.Join(" · ", parts);
@@ -1383,7 +1457,7 @@ public class MainViewModel : ObservableObject
     {
         if (app.IsPackaged)
         {
-            var exeName = string.IsNullOrWhiteSpace(app.ExecutableName) ? "실행 파일 미확인" : app.ExecutableName;
+            var exeName = string.IsNullOrWhiteSpace(app.ExecutableName) ? Loc.T("실행 파일 미확인", "unknown executable") : app.ExecutableName;
             var identity = string.IsNullOrWhiteSpace(app.AppUserModelId) ? app.PackageFamilyName : app.AppUserModelId;
             return $"{identity} ({exeName})";
         }
@@ -1400,8 +1474,8 @@ public class MainViewModel : ObservableObject
     {
         var lockedCount = LockedAppCount;
         StatusText = lockedCount > 0
-            ? $"잠금 상태: 적용 중, 잠금 앱 {lockedCount}개"
-            : "잠금 상태: 잠긴 앱 없음";
+            ? Loc.T($"잠금 상태: 적용 중, 잠금 앱 {lockedCount}개", $"Lock status: active, locked apps: {lockedCount}")
+            : Loc.T("잠금 상태: 잠긴 앱 없음", "Lock status: no locked apps");
     }
 
     private void ReportStatus(string message, NotificationSeverity severity)

@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using WindowsAppProtector.Localization;
 
 namespace WindowsAppProtector.Services;
 
@@ -38,14 +39,15 @@ public sealed class GitHubUpdateService
         if (!response.IsSuccessStatusCode)
         {
             return UpdateCheckResult.Failed(
-                $"GitHub 릴리즈 정보를 확인할 수 없습니다. ({(int)response.StatusCode})");
+                Loc.T($"GitHub 릴리즈 정보를 확인할 수 없습니다. ({(int)response.StatusCode})",
+                    $"Could not read the GitHub release information. ({(int)response.StatusCode})"));
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
         if (document.RootElement.ValueKind != JsonValueKind.Array)
         {
-            return UpdateCheckResult.Failed("GitHub 릴리즈 목록을 해석할 수 없습니다.");
+            return UpdateCheckResult.Failed(Loc.T("GitHub 릴리즈 목록을 해석할 수 없습니다.", "Could not parse the GitHub release list."));
         }
 
         GitHubReleaseInfo? best = null;
@@ -73,7 +75,7 @@ public sealed class GitHubUpdateService
 
         if (best is null)
         {
-            return UpdateCheckResult.Failed("설치 가능한 릴리즈를 찾을 수 없습니다.");
+            return UpdateCheckResult.Failed(Loc.T("설치 가능한 릴리즈를 찾을 수 없습니다.", "No installable release was found."));
         }
 
         var informational = Assembly.GetExecutingAssembly()
@@ -127,13 +129,15 @@ public sealed class GitHubUpdateService
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
             return UpdateCheckResult.Failed(
-                "GitHub에 배포된 최신 릴리즈가 없습니다. 저장소의 Releases에 v버전 태그와 Setup.exe를 포함한 published release를 먼저 만들어야 합니다.");
+                Loc.T("GitHub에 배포된 최신 릴리즈가 없습니다. 저장소의 Releases에 v버전 태그와 Setup.exe를 포함한 published release를 먼저 만들어야 합니다.",
+                    "No published release exists on GitHub. Create a release with a version tag and Setup.exe first."));
         }
 
         if (!response.IsSuccessStatusCode)
         {
             return UpdateCheckResult.Failed(
-                $"GitHub 릴리즈 정보를 확인할 수 없습니다. ({(int)response.StatusCode})");
+                Loc.T($"GitHub 릴리즈 정보를 확인할 수 없습니다. ({(int)response.StatusCode})",
+                    $"Could not read the GitHub release information. ({(int)response.StatusCode})"));
         }
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -143,13 +147,13 @@ public sealed class GitHubUpdateService
         var tagName = GetString(root, "tag_name");
         if (!TryParseVersion(tagName, out var latestVersion))
         {
-            return UpdateCheckResult.Failed("GitHub 릴리즈 버전을 해석할 수 없습니다.");
+            return UpdateCheckResult.Failed(Loc.T("GitHub 릴리즈 버전을 해석할 수 없습니다.", "Could not parse the GitHub release version."));
         }
 
         var asset = FindInstallerAsset(root);
         if (asset is null)
         {
-            return UpdateCheckResult.Failed("릴리즈에서 Setup.exe 또는 WindowsAppProtector.zip을 찾을 수 없습니다.");
+            return UpdateCheckResult.Failed(Loc.T("릴리즈에서 Setup.exe 또는 WindowsAppProtector.zip을 찾을 수 없습니다.", "The release has no Setup.exe or WindowsAppProtector.zip."));
         }
 
         var release = new GitHubReleaseInfo(
@@ -190,7 +194,7 @@ public sealed class GitHubUpdateService
 
         if (!IsValidSha256(release.Sha256))
         {
-            throw new InvalidDataException("릴리스에 유효한 SHA-256 검증 정보가 없습니다. 설치를 중단했습니다.");
+            throw new InvalidDataException(Loc.T("릴리스에 유효한 SHA-256 검증 정보가 없습니다. 설치를 중단했습니다.", "The release has no valid SHA-256 information. Installation stopped."));
         }
 
         await using (var assetStream = File.OpenRead(assetPath))
@@ -199,7 +203,7 @@ public sealed class GitHubUpdateService
             if (!CryptographicOperations.FixedTimeEquals(actualHash, Convert.FromHexString(release.Sha256)))
             {
                 File.Delete(assetPath);
-                throw new InvalidDataException("다운로드한 업데이트 파일의 SHA-256이 릴리스 정보와 일치하지 않습니다.");
+                throw new InvalidDataException(Loc.T("다운로드한 업데이트 파일의 SHA-256이 릴리스 정보와 일치하지 않습니다.", "The SHA-256 of the downloaded file does not match the release."));
             }
         }
 
@@ -222,7 +226,7 @@ public sealed class GitHubUpdateService
             }
         }
 
-        throw new InvalidOperationException("다운로드한 업데이트 패키지에서 Setup.exe를 찾을 수 없습니다.");
+        throw new InvalidOperationException(Loc.T("다운로드한 업데이트 패키지에서 Setup.exe를 찾을 수 없습니다.", "Setup.exe was not found in the downloaded package."));
     }
 
     private static HttpClient CreateHttpClient()
