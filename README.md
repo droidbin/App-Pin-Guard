@@ -7,7 +7,7 @@
 Windows 앱 실행을 PIN으로 잠그는 데스크톱 도구입니다. 보호 목록에 등록한 `.exe` 앱을 Windows IFEO(Image File Execution Options) 규칙과 창 감시로 차단하고, PIN을 맞힌 앱만 열 수 있게 합니다.
 
 - 기술 스택: Avalonia 11 + .NET 8 (self-contained)
-- 최신 공개 버전: **2.0.4** ([릴리즈 노트](https://github.com/droidbin/App-Pin-Guard/releases/tag/v2.0.4))
+- 최신 공개 버전: **2.0.5** ([릴리즈 노트](https://github.com/droidbin/App-Pin-Guard/releases/tag/v2.0.5))
 - Microsoft Store: **2.0.7 출시** · 당분간 무료 · [Microsoft Store에서 받기](https://apps.microsoft.com/detail/9p1jmznh4z06) (제품 ID `9P1JMZNH4Z06`)
 - 이전 이름: Windows App Protector (1.x 안정판, 2.0부터 App PIN Guard로 변경)
 - 라이선스: [MIT](LICENSE) · [코드 서명 정책](CODE_SIGNING_POLICY.md) · [개인정보 처리방침](PRIVACY.md)
@@ -109,8 +109,8 @@ dist\installer\Setup.exe
 
 자동 업데이트는 GitHub Releases의 최신 릴리즈를 기준으로 동작합니다.
 
-- 버전 규칙: 메이저 업데이트는 1 단위(`2.0.0`), 마이너 업데이트는 0.1 단위(`1.3.0`), 버그 수정은 세 번째 자리를 올립니다(`2.0.3` → `2.0.4`).
-- 안정판 릴리즈 태그는 `v2.0.4`처럼 앱 버전과 맞춥니다.
+- 버전 규칙: 메이저 업데이트는 1 단위(`2.0.0`), 마이너 업데이트는 0.1 단위(`1.3.0`), 버그 수정은 세 번째 자리를 올립니다(`2.0.4` → `2.0.5`).
+- 안정판 릴리즈 태그는 `v2.0.5`처럼 앱 버전과 맞춥니다.
 - 배포 채널은 **베타**와 **정식** 두 가지입니다. 베타는 `2.0.0-beta.N`으로 표기하고 GitHub 사전 릴리즈로 공개합니다. 정식 채널은 접미사 없는 버전입니다.
 - 릴리즈 자산은 `Setup.exe`이며, 자동 업데이트는 자산의 SHA-256 digest를 확인합니다.
 - 새 버전 설치 시 기존 설치 폴더를 제거합니다. 기존 릴리즈·태그·자산은 보존합니다.
