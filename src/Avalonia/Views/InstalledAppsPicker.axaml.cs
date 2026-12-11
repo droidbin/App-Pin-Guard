@@ -7,6 +7,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.ComponentModel;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Models;
 using WindowsAppProtector.Services;
 
@@ -173,7 +174,9 @@ public partial class InstalledAppsPicker : Window
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            EmptyMessageText.Text = $"설치된 앱 목록을 불러오지 못했습니다. ({ex.Message})";
+            EmptyMessageText.Text = Loc.T(
+                $"설치된 앱 목록을 불러오지 못했습니다. ({ex.Message})",
+                $"Could not load installed apps. ({ex.Message})");
             RetryButton.IsVisible = true;
             ClearSearchButton.IsVisible = false;
             EmptyPanel.IsVisible = true;
@@ -291,13 +294,13 @@ public partial class InstalledAppsPicker : Window
         {
             if (string.IsNullOrEmpty(query))
             {
-                EmptyMessageText.Text = "추가할 설치 앱을 찾을 수 없습니다.";
+                EmptyMessageText.Text = Loc.T("추가할 설치 앱을 찾을 수 없습니다.", "No installed apps to add were found.");
                 ClearSearchButton.IsVisible = false;
                 RetryButton.IsVisible = true;
             }
             else
             {
-                EmptyMessageText.Text = $"‘{query}’와 일치하는 앱이 없습니다.";
+                EmptyMessageText.Text = Loc.T($"‘{query}’와 일치하는 앱이 없습니다.", $"No apps match ‘{query}’.");
                 ClearSearchButton.IsVisible = true;
                 RetryButton.IsVisible = false;
             }
@@ -307,9 +310,13 @@ public partial class InstalledAppsPicker : Window
     private void UpdateSelectionSummary()
     {
         var count = _allItems.Count(item => item.IsSelected);
-        SelectedCountText.Text = count > 0 ? $"앱 {count}개 선택됨" : "선택한 앱 없음";
+        SelectedCountText.Text = count > 0
+            ? Loc.T($"앱 {count}개 선택됨", $"Selected apps: {count}")
+            : Loc.T("선택한 앱 없음", "No apps selected");
         ConfirmButton.IsEnabled = count > 0;
-        ConfirmButton.Content = count > 0 ? $"선택한 {count}개 추가" : "추가";
+        ConfirmButton.Content = count > 0
+            ? Loc.T($"선택한 {count}개 추가", $"Add selected ({count})")
+            : Loc.T("추가", "Add");
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e)

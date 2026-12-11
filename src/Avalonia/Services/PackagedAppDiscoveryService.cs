@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Models;
 
 namespace WindowsAppProtector.Services;
@@ -224,11 +225,30 @@ $json = ConvertTo-Json -InputObject @($items | Sort-Object Name, Source, Path, A
         var trimmed = output.Trim();
         if (trimmed.StartsWith("[", StringComparison.Ordinal))
         {
-            return JsonSerializer.Deserialize<List<PackagedAppInfo>>(trimmed, JsonOptions) ?? new List<PackagedAppInfo>();
+            var apps = JsonSerializer.Deserialize<List<PackagedAppInfo>>(trimmed, JsonOptions) ?? new List<PackagedAppInfo>();
+            foreach (var app in apps) DescribeSource(app);
+            return apps;
         }
 
         var single = JsonSerializer.Deserialize<PackagedAppInfo>(trimmed, JsonOptions);
-        return single is null ? Array.Empty<PackagedAppInfo>() : new[] { single };
+        if (single is null)
+        {
+            return Array.Empty<PackagedAppInfo>();
+        }
+
+        DescribeSource(single);
+        return new[] { single };
+    }
+
+    private static void DescribeSource(PackagedAppInfo app)
+    {
+        app.Source = app.Source switch
+        {
+            "스토어/MSIX" => Loc.T("스토어/MSIX", "Store/MSIX"),
+            "시작 메뉴" => Loc.T("시작 메뉴", "Start menu"),
+            "설치 정보" => Loc.T("설치 정보", "Installed programs"),
+            _ => app.Source,
+        };
     }
 
     private static string EncodePowerShellCommand(string command)

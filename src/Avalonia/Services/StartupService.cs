@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using System.Diagnostics;
 using System.Security;
+using WindowsAppProtector.Localization;
 
 namespace WindowsAppProtector.Services;
 
@@ -39,7 +40,7 @@ public static class StartupService
     {
         return Environment.ProcessPath
             ?? Process.GetCurrentProcess().MainModule?.FileName
-            ?? throw new InvalidOperationException("현재 실행 파일 경로를 확인할 수 없습니다.");
+            ?? throw new InvalidOperationException(Loc.T("현재 실행 파일 경로를 확인할 수 없습니다.", "Cannot determine the path of the running program."));
     }
 
     private static void CreateStartupTask(string executablePath)
@@ -58,7 +59,7 @@ public static class StartupService
             {
                 throw new InvalidOperationException(
                     string.IsNullOrWhiteSpace(result.Error)
-                        ? "시작프로그램 예약 작업을 만들 수 없습니다."
+                        ? Loc.T("시작프로그램 예약 작업을 만들 수 없습니다.", "Cannot create the startup task.")
                         : result.Error.Trim());
             }
         }
@@ -72,7 +73,7 @@ public static class StartupService
     {
         using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
         var userSid = identity.User?.Value
-            ?? throw new InvalidOperationException("현재 사용자 SID를 확인할 수 없습니다.");
+            ?? throw new InvalidOperationException(Loc.T("현재 사용자 SID를 확인할 수 없습니다.", "Cannot determine the current user SID."));
         var command = SecurityElement.Escape(executablePath);
         var user = SecurityElement.Escape(userSid);
 
@@ -131,7 +132,7 @@ public static class StartupService
         {
             throw new InvalidOperationException(
                 string.IsNullOrWhiteSpace(result.Error)
-                    ? "시작프로그램 예약 작업을 삭제할 수 없습니다."
+                    ? Loc.T("시작프로그램 예약 작업을 삭제할 수 없습니다.", "Cannot delete the startup task.")
                     : result.Error.Trim());
         }
     }
@@ -173,7 +174,7 @@ public static class StartupService
         }
 
         using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("작업 스케줄러를 실행할 수 없습니다.");
+            ?? throw new InvalidOperationException(Loc.T("작업 스케줄러를 실행할 수 없습니다.", "Cannot run Task Scheduler."));
         var output = process.StandardOutput.ReadToEnd();
         var error = process.StandardError.ReadToEnd();
         process.WaitForExit();

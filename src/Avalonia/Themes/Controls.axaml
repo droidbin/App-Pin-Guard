@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:WindowsAppProtector.Localization">
 
     <!-- 앱 전체 기본 글꼴 및 바탕 -->
     <Style Selector="Window">
@@ -100,8 +101,8 @@
 
     <!-- LatchToggleSwitch: 켜짐=LatchBrush(놋쇠), 꺼짐=회색 -->
     <Style Selector="ToggleSwitch.LatchToggleSwitch">
-        <Setter Property="OnContent" Value="잠김" />
-        <Setter Property="OffContent" Value="열림" />
+        <Setter Property="OnContent" Value="{l:Tr '잠김', 'Locked'}" />
+        <Setter Property="OffContent" Value="{l:Tr '열림', 'Unlocked'}" />
         <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
         <Setter Property="FontWeight" Value="Medium" />
@@ -552,8 +553,8 @@
 
     <!-- 일반 설정용 ToggleSwitch (InkBrush 사용, 놋쇠색 아님) -->
     <Style Selector="ToggleSwitch.SettingToggleSwitch">
-        <Setter Property="OnContent" Value="켜짐" />
-        <Setter Property="OffContent" Value="꺼짐" />
+        <Setter Property="OnContent" Value="{l:Tr '켜짐', 'On'}" />
+        <Setter Property="OffContent" Value="{l:Tr '꺼짐', 'Off'}" />
         <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
         <Setter Property="FontWeight" Value="Medium" />

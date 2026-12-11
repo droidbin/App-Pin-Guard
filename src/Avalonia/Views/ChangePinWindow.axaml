@@ -1,8 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:WindowsAppProtector.Localization"
         xmlns:controls="using:WindowsAppProtector.Controls"
         x:Class="WindowsAppProtector.Views.ChangePinWindow"
-        Title="PIN 변경"
+        Title="{l:Tr 'PIN 변경', 'Change PIN'}"
         Width="440"
         SizeToContent="Height"
         CanResize="False"
@@ -18,7 +19,7 @@
                 Width="56"
                 Height="56"
                 CornerRadius="12"
-                AutomationProperties.Name="보안 아이콘">
+                AutomationProperties.Name="{l:Tr '보안 아이콘', 'Security icon'}">
             <Canvas Width="32"
                     Height="32"
                     HorizontalAlignment="Center"
@@ -49,10 +50,10 @@
                     Spacing="{StaticResource Space4}">
             <StackPanel Spacing="{StaticResource Space1}"
                         HorizontalAlignment="Center">
-                <TextBlock Text="PIN 변경"
+                <TextBlock Text="{l:Tr 'PIN 변경', 'Change PIN'}"
                            Classes="section-title"
                            HorizontalAlignment="Center" />
-                <TextBlock Text="현재 사용 중인 PIN을 입력하세요."
+                <TextBlock Text="{l:Tr '현재 사용 중인 PIN을 입력하세요.', 'Enter your current PIN.'}"
                            Classes="body"
                            Foreground="{DynamicResource InkMutedBrush}"
                            TextAlignment="Center"
@@ -66,19 +67,19 @@
                         HorizontalAlignment="Right"
                         Spacing="{StaticResource Space2}"
                         Margin="0,8,0,0">
-                <Button Content="취소"
+                <Button Content="{l:Tr '취소', 'Cancel'}"
                         MinWidth="84"
                         IsCancel="True"
                         Click="OnCancelClick"
-                        AutomationProperties.Name="PIN 변경 취소" />
+                        AutomationProperties.Name="{l:Tr 'PIN 변경 취소', 'Cancel PIN change'}" />
 
                 <Button x:Name="VerifyNextButton"
                         Classes="Primary"
-                        Content="다음"
+                        Content="{l:Tr '다음', 'Next'}"
                         MinWidth="96"
                         IsEnabled="False"
                         Click="OnVerifyNextClick"
-                        AutomationProperties.Name="현재 PIN 확인" />
+                        AutomationProperties.Name="{l:Tr '현재 PIN 확인', 'Verify current PIN'}" />
             </StackPanel>
         </StackPanel>
 
@@ -88,10 +89,10 @@
                     IsVisible="False">
             <StackPanel Spacing="{StaticResource Space1}"
                         HorizontalAlignment="Center">
-                <TextBlock Text="새 PIN 설정"
+                <TextBlock Text="{l:Tr '새 PIN 설정', 'Set a new PIN'}"
                            Classes="section-title"
                            HorizontalAlignment="Center" />
-                <TextBlock Text="4자리 이상 숫자로 새 PIN을 입력하세요."
+                <TextBlock Text="{l:Tr '4자리 이상 숫자로 새 PIN을 입력하세요.', 'Enter a new PIN of at least 4 digits.'}"
                            Classes="body"
                            Foreground="{DynamicResource InkMutedBrush}"
                            TextAlignment="Center"
@@ -100,7 +101,7 @@
 
             <StackPanel Spacing="{StaticResource Space3}">
                 <StackPanel Spacing="{StaticResource Space1}">
-                    <TextBlock Text="새 PIN"
+                    <TextBlock Text="{l:Tr '새 PIN', 'New PIN'}"
                                Classes="caption"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource InkBrush}"
@@ -109,7 +110,7 @@
                 </StackPanel>
 
                 <StackPanel Spacing="{StaticResource Space1}">
-                    <TextBlock Text="PIN 확인"
+                    <TextBlock Text="{l:Tr 'PIN 확인', 'Confirm PIN'}"
                                Classes="caption"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource InkBrush}"
@@ -123,19 +124,19 @@
                         Spacing="{StaticResource Space2}"
                         Margin="0,8,0,0">
                 <Button x:Name="SaveCancelButton"
-                        Content="취소"
+                        Content="{l:Tr '취소', 'Cancel'}"
                         MinWidth="84"
                         IsCancel="True"
                         Click="OnCancelClick"
-                        AutomationProperties.Name="PIN 변경 취소" />
+                        AutomationProperties.Name="{l:Tr 'PIN 변경 취소', 'Cancel PIN change'}" />
 
                 <Button x:Name="SavePinButton"
                         Classes="Primary"
-                        Content="PIN 변경"
+                        Content="{l:Tr 'PIN 변경', 'Change PIN'}"
                         MinWidth="104"
                         IsEnabled="False"
                         Click="OnSavePinClick"
-                        AutomationProperties.Name="새 PIN 저장" />
+                        AutomationProperties.Name="{l:Tr '새 PIN 저장', 'Save new PIN'}" />
             </StackPanel>
         </StackPanel>
     </StackPanel>

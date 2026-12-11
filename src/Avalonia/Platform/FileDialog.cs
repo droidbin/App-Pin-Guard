@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using WindowsAppProtector.Localization;
 
 namespace WindowsAppProtector.Platform;
 
@@ -19,10 +20,11 @@ public static class FileDialog
             {
                 lStructSize = Marshal.SizeOf<NativeMethods.OpenFileName>(),
                 hwndOwner = ownerHandle,
-                lpstrFilter = "\uC2E4\uD589 \uD30C\uC77C (*.exe)\0*.exe\0\uBAA8\uB4E0 \uD30C\uC77C (*.*)\0*.*\0",
+                lpstrFilter = Loc.T("실행 파일 (*.exe)\0*.exe\0모든 파일 (*.*)\0*.*\0",
+                    "Programs (*.exe)\0*.exe\0All files (*.*)\0*.*\0"),
                 lpstrFile = buffer,
                 nMaxFile = BufferCharacters,
-                lpstrTitle = "\uC571 \uCD94\uAC00",
+                lpstrTitle = Loc.T("앱 추가", "Add app"),
                 lpstrDefExt = "exe",
                 Flags = NativeMethods.OfnExplorer
                     | NativeMethods.OfnAllowMultiSelect
@@ -47,7 +49,7 @@ public static class FileDialog
             var error = NativeMethods.CommDlgExtendedError();
             if (error != 0)
             {
-                throw new InvalidOperationException($"\uD30C\uC77C \uC120\uD0DD \uCC3D \uC624\uB958: 0x{error:X}");
+                throw new InvalidOperationException(Loc.T($"파일 선택 창 오류: 0x{error:X}", $"File dialog error: 0x{error:X}"));
             }
 
             return Array.Empty<string>();

@@ -7,20 +7,28 @@ public class HotkeySettingViewModel : ObservableObject
     private string hotkeyText;
     private bool hasDuplicate;
     private string validationMessage = string.Empty;
+    private readonly Func<string> displayName;
+    private readonly Func<string> description;
 
-    public HotkeySettingViewModel(string actionKey, string displayName, string description, string hotkeyText)
+    public HotkeySettingViewModel(string actionKey, Func<string> displayName, Func<string> description, string hotkeyText)
     {
         ActionKey = actionKey;
-        DisplayName = displayName;
-        Description = description;
+        this.displayName = displayName;
+        this.description = description;
         this.hotkeyText = hotkeyText;
     }
 
     public string ActionKey { get; }
 
-    public string DisplayName { get; }
+    public string DisplayName => displayName();
 
-    public string Description { get; }
+    public string Description => description();
+
+    public void RefreshLocalizedText()
+    {
+        OnPropertyChanged(nameof(DisplayName));
+        OnPropertyChanged(nameof(Description));
+    }
 
     public string HotkeyText
     {

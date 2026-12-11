@@ -40,6 +40,11 @@ public partial class SettingsPage : UserControl
         _viewModel?.SyncFromMainViewModel();
     }
 
+    public void RefreshLocalizedText()
+    {
+        _viewModel?.RefreshLocalizedText();
+    }
+
     public void DisposeViewModel()
     {
         _viewModel?.Dispose();

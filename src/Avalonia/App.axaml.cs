@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Threading;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Platform;
 
 namespace WindowsAppProtector;
@@ -121,6 +122,7 @@ public partial class App : Application
                 return;
             }
 
+            ApplySavedLanguage();
             _mainWindow = new MainWindow(StartInBackground);
             if (!StartInBackground)
             {
@@ -129,6 +131,19 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    // Before any window exists. Without a saved choice, Loc follows the Windows display language.
+    private static void ApplySavedLanguage()
+    {
+        try
+        {
+            Loc.Set(PolicyStore.LoadUi().Language);
+        }
+        catch (Exception ex)
+        {
+            WriteCrashLog(ex);
+        }
     }
 
     private static string UiLogPath => Path.Combine(WapPaths.LogsDir, "ui.log");

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:WindowsAppProtector.Localization"
              xmlns:vm="using:WindowsAppProtector.ViewModels"
              x:Class="WindowsAppProtector.Views.AppsPage">
 
@@ -7,12 +8,12 @@
         <!-- 1. 제목 및 상태 문장 / 서비스 경고 InfoBar -->
         <StackPanel Grid.Row="0"
                     Spacing="{StaticResource Space2}">
-            <TextBlock Text="보호 앱"
+            <TextBlock Text="{l:Tr '보호 앱', 'Protected apps'}"
                        Classes="page-title" />
 
             <!-- 정상 상태 문장 -->
             <TextBlock x:Name="StatusSentenceText"
-                       Text="잠긴 앱이 없습니다. 보호 서비스 정상 작동 중."
+                       Text="{l:Tr '잠긴 앱이 없습니다. 보호 서비스 정상 작동 중.', 'No apps are locked. The protection service is running.'}"
                        Classes="body"
                        Foreground="{DynamicResource InkMutedBrush}"
                        TextWrapping="Wrap" />
@@ -21,7 +22,7 @@
             <Border x:Name="ServiceWarningInfoBar"
                     Classes="InfoBar warning"
                     IsVisible="False"
-                    AutomationProperties.Name="보호 서비스 경고">
+                    AutomationProperties.Name="{l:Tr '보호 서비스 경고', 'Protection warning'}">
                 <Grid ColumnDefinitions="Auto,*,Auto"
                       ColumnSpacing="12">
                     <Path Grid.Column="0"
@@ -42,11 +43,11 @@
 
                     <Button x:Name="RestartServiceButton"
                             Grid.Column="2"
-                            Content="서비스 다시 시작"
+                            Content="{l:Tr '서비스 다시 시작', 'Restart service'}"
                             Padding="10,5"
                             VerticalAlignment="Center"
                             Click="OnRestartServiceClick"
-                            AutomationProperties.Name="서비스 다시 시작" />
+                            AutomationProperties.Name="{l:Tr '서비스 다시 시작', 'Restart service'}" />
                 </Grid>
             </Border>
         </StackPanel>
@@ -61,7 +62,7 @@
                          Grid.Column="0"
                          Classes="Primary"
                          Click="OnAddInstalledAppsClick"
-                         AutomationProperties.Name="앱 추가">
+                         AutomationProperties.Name="{l:Tr '앱 추가', 'Add app'}">
                 <SplitButton.Content>
                     <StackPanel Orientation="Horizontal"
                                 Spacing="6"
@@ -73,15 +74,15 @@
                               StrokeThickness="1.8"
                               StrokeLineCap="Round"
                               VerticalAlignment="Center" />
-                        <TextBlock Text="앱 추가"
+                        <TextBlock Text="{l:Tr '앱 추가', 'Add app'}"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                 </SplitButton.Content>
                 <SplitButton.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                        <MenuItem Header="설치된 앱에서 고르기"
+                        <MenuItem Header="{l:Tr '설치된 앱에서 고르기', 'Choose from installed apps'}"
                                   Click="OnAddInstalledAppsClick" />
-                        <MenuItem Header="실행 파일 직접 찾기"
+                        <MenuItem Header="{l:Tr '실행 파일 직접 찾기', 'Browse for a program file'}"
                                   Click="OnAddExecutableClick" />
                     </MenuFlyout>
                 </SplitButton.Flyout>
@@ -91,9 +92,9 @@
             <TextBox x:Name="SearchBox"
                      Grid.Column="1"
                      Classes="SearchBox"
-                     Watermark="앱 검색"
+                     Watermark="{l:Tr '앱 검색', 'Search apps'}"
                      TextChanged="OnSearchTextChanged"
-                     AutomationProperties.Name="앱 검색">
+                     AutomationProperties.Name="{l:Tr '앱 검색', 'Search apps'}">
                 <TextBox.InnerLeftContent>
                     <Path Data="M 6.5,2 A 4.5,4.5 0 1 0 6.5,11 A 4.5,4.5 0 1 0 6.5,2 Z M 10,10 L 13.5,13.5"
                           Width="14"
@@ -113,20 +114,20 @@
                             Margin="0,0,4,0"
                             IsVisible="False"
                             Click="OnClearSearchClick"
-                            AutomationProperties.Name="검색 지우기" />
+                            AutomationProperties.Name="{l:Tr '검색 지우기', 'Clear search'}" />
                 </TextBox.InnerRightContent>
             </TextBox>
 
             <!-- 모두 잠그기 ▾ (모두 잠그기 / 모두 열기) -->
             <DropDownButton x:Name="LockAllDropDownButton"
                             Grid.Column="2"
-                            Content="모두 잠그기"
-                            AutomationProperties.Name="모두 잠그기 메뉴">
+                            Content="{l:Tr '모두 잠그기', 'Lock all'}"
+                            AutomationProperties.Name="{l:Tr '모두 잠그기 메뉴', 'Lock all menu'}">
                 <DropDownButton.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedRight">
-                        <MenuItem Header="모두 잠그기"
+                        <MenuItem Header="{l:Tr '모두 잠그기', 'Lock all'}"
                                   Click="OnLockAllClick" />
-                        <MenuItem Header="모두 열기"
+                        <MenuItem Header="{l:Tr '모두 열기', 'Unlock all'}"
                                   Click="OnUnlockAllClick" />
                     </MenuFlyout>
                 </DropDownButton.Flyout>
@@ -140,7 +141,7 @@
                 Padding="12,8"
                 Margin="0,0,0,12"
                 IsVisible="False"
-                AutomationProperties.Name="선택한 앱 일괄 작업">
+                AutomationProperties.Name="{l:Tr '선택한 앱 일괄 작업', 'Actions for selected apps'}">
             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto"
                   ColumnSpacing="8">
                 <TextBlock x:Name="BulkSelectionText"
@@ -149,32 +150,32 @@
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
                            Margin="4,0,4,0"
-                           Text="선택한 0개:" />
+                           Text="{l:Tr '선택한 0개:', 'Selected: 0'}" />
 
                 <Button Grid.Column="1"
-                        Content="잠그기"
+                        Content="{l:Tr '잠그기', 'Lock'}"
                         Padding="10,5"
                         Click="OnBulkLockClick"
-                        AutomationProperties.Name="선택한 앱 잠그기" />
+                        AutomationProperties.Name="{l:Tr '선택한 앱 잠그기', 'Lock selected apps'}" />
 
                 <Button Grid.Column="2"
-                        Content="열기"
+                        Content="{l:Tr '열기', 'Unlock'}"
                         Padding="10,5"
                         Click="OnBulkUnlockClick"
-                        AutomationProperties.Name="선택한 앱 열기" />
+                        AutomationProperties.Name="{l:Tr '선택한 앱 열기', 'Unlock selected apps'}" />
 
                 <Button Grid.Column="3"
                         Classes="Danger"
-                        Content="제거"
+                        Content="{l:Tr '제거', 'Remove'}"
                         Padding="10,5"
                         Click="OnBulkRemoveClick"
-                        AutomationProperties.Name="선택한 앱 제거" />
+                        AutomationProperties.Name="{l:Tr '선택한 앱 제거', 'Remove selected apps'}" />
 
                 <Button Grid.Column="5"
                         Classes="LinkButton"
-                        Content="선택 해제"
+                        Content="{l:Tr '선택 해제', 'Clear selection'}"
                         Click="OnClearSelectionClick"
-                        AutomationProperties.Name="선택 해제" />
+                        AutomationProperties.Name="{l:Tr '선택 해제', 'Clear selection'}" />
             </Grid>
         </Border>
 
@@ -262,18 +263,18 @@
                                                 Classes="RowMenuButton"
                                                 Content="…"
                                                 VerticalAlignment="Center"
-                                                ToolTip.Tip="더 보기"
-                                                AutomationProperties.Name="더 보기">
+                                                ToolTip.Tip="{l:Tr '더 보기', 'More'}"
+                                                AutomationProperties.Name="{l:Tr '더 보기', 'More'}">
                                             <Button.Flyout>
                                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                    <MenuItem Header="실행 정책"
+                                                    <MenuItem Header="{l:Tr '실행 정책', 'Launch policy'}"
                                                               IsEnabled="{Binding CanConfigureLaunchPolicy}"
                                                               Click="OnRowPolicyMenuClick" />
-                                                    <MenuItem Header="폴더에서 보기"
+                                                    <MenuItem Header="{l:Tr '폴더에서 보기', 'Show in folder'}"
                                                               IsEnabled="{Binding CanOpenFolder}"
                                                               Click="OnRowOpenFolderMenuClick" />
                                                     <Separator />
-                                                    <MenuItem Header="목록에서 제거"
+                                                    <MenuItem Header="{l:Tr '목록에서 제거', 'Remove from list'}"
                                                               Click="OnRowRemoveMenuClick" />
                                                 </MenuFlyout>
                                             </Button.Flyout>
@@ -293,22 +294,22 @@
                             MaxWidth="420"
                             Margin="24"
                             IsVisible="False">
-                    <TextBlock Text="아직 보호 중인 앱이 없습니다."
+                    <TextBlock Text="{l:Tr '아직 보호 중인 앱이 없습니다.', 'No apps are protected yet.'}"
                                Classes="section-title"
                                HorizontalAlignment="Center"
                                TextAlignment="Center" />
-                    <TextBlock Text="잠그고 싶은 앱을 추가하면 실행할 때 PIN을 묻습니다."
+                    <TextBlock Text="{l:Tr '잠그고 싶은 앱을 추가하면 실행할 때 PIN을 묻습니다.', 'Add the apps you want to lock. Opening them will ask for your PIN.'}"
                                Classes="body"
                                Foreground="{DynamicResource InkMutedBrush}"
                                HorizontalAlignment="Center"
                                TextAlignment="Center"
                                TextWrapping="Wrap" />
                     <Button Classes="Primary"
-                            Content="설치된 앱에서 고르기"
+                            Content="{l:Tr '설치된 앱에서 고르기', 'Choose from installed apps'}"
                             Margin="0,8,0,0"
                             HorizontalAlignment="Center"
                             Click="OnAddInstalledAppsClick"
-                            AutomationProperties.Name="설치된 앱에서 고르기" />
+                            AutomationProperties.Name="{l:Tr '설치된 앱에서 고르기', 'Choose from installed apps'}" />
                 </StackPanel>
 
                 <!-- 검색 결과 없음 (7.2절 문구) -->
@@ -320,16 +321,16 @@
                             Margin="24"
                             IsVisible="False">
                     <TextBlock x:Name="NoSearchResultsText"
-                               Text="일치하는 앱이 없습니다."
+                               Text="{l:Tr '일치하는 앱이 없습니다.', 'No matching apps.'}"
                                Classes="body"
                                Foreground="{DynamicResource InkMutedBrush}"
                                HorizontalAlignment="Center"
                                TextAlignment="Center"
                                TextWrapping="Wrap" />
-                    <Button Content="검색 지우기"
+                    <Button Content="{l:Tr '검색 지우기', 'Clear search'}"
                             HorizontalAlignment="Center"
                             Click="OnClearSearchClick"
-                            AutomationProperties.Name="검색 지우기" />
+                            AutomationProperties.Name="{l:Tr '검색 지우기', 'Clear search'}" />
                 </StackPanel>
             </Grid>
         </Border>

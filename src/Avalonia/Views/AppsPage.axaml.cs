@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Models;
 using WindowsAppProtector.Platform;
 using WindowsAppProtector.Services;
@@ -60,6 +61,8 @@ public partial class AppsPage : UserControl
             ? Task.CompletedTask
             : _viewModel.RefreshServiceStatusAsync();
     }
+
+    public void RefreshLocalizedText() => RefreshUiState();
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -206,8 +209,8 @@ public partial class AppsPage : UserControl
             EmptyStatePanel.IsVisible = false;
             NoSearchResultsPanel.IsVisible = true;
             NoSearchResultsText.Text = string.IsNullOrEmpty(query)
-                ? "표시할 앱이 없습니다."
-                : $"‘{query}’와 일치하는 앱이 없습니다.";
+                ? Loc.T("표시할 앱이 없습니다.", "There are no apps to show.")
+                : Loc.T($"‘{query}’와 일치하는 앱이 없습니다.", $"No apps match ‘{query}’.");
             return;
         }
 
@@ -228,7 +231,7 @@ public partial class AppsPage : UserControl
         BulkActionBar.IsVisible = selectedCount > 0;
         if (selectedCount > 0)
         {
-            BulkSelectionText.Text = $"선택한 {selectedCount}개:";
+            BulkSelectionText.Text = Loc.T($"선택한 {selectedCount}개:", $"Selected: {selectedCount}");
         }
     }
 
@@ -321,7 +324,7 @@ public partial class AppsPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"보호 서비스를 다시 시작할 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"보호 서비스를 다시 시작할 수 없습니다. ({ex.Message})", $"Could not restart the protection service. ({ex.Message})"));
         }
         finally
         {
@@ -355,7 +358,7 @@ public partial class AppsPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"설치된 앱을 추가할 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"설치된 앱을 추가할 수 없습니다. ({ex.Message})", $"Could not add the installed apps. ({ex.Message})"));
         }
     }
 
@@ -381,7 +384,7 @@ public partial class AppsPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"실행 파일을 추가할 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"실행 파일을 추가할 수 없습니다. ({ex.Message})", $"Could not add the executable file. ({ex.Message})"));
         }
     }
 
@@ -399,7 +402,7 @@ public partial class AppsPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"앱을 잠글 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"앱을 잠글 수 없습니다. ({ex.Message})", $"Could not lock the apps. ({ex.Message})"));
         }
     }
 
@@ -417,7 +420,7 @@ public partial class AppsPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"앱 잠금을 열 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"앱 잠금을 열 수 없습니다. ({ex.Message})", $"Could not unlock the apps. ({ex.Message})"));
         }
     }
 
@@ -452,8 +455,8 @@ public partial class AppsPage : UserControl
         {
             App.WriteCrashLog(ex);
             _notificationService?.Error(enabled
-                ? $"선택한 앱을 잠글 수 없습니다. ({ex.Message})"
-                : $"선택한 앱을 열 수 없습니다. ({ex.Message})");
+                ? Loc.T($"선택한 앱을 잠글 수 없습니다. ({ex.Message})", $"Could not lock the selected apps. ({ex.Message})")
+                : Loc.T($"선택한 앱을 열 수 없습니다. ({ex.Message})", $"Could not unlock the selected apps. ({ex.Message})"));
         }
     }
 
@@ -477,14 +480,16 @@ public partial class AppsPage : UserControl
         }
 
         var message = selected.Length == 1
-            ? $"‘{selected[0].Name}’ 앱을 보호 목록에서 제거할까요? 제거하면 실행할 때 PIN을 묻지 않습니다."
-            : $"선택한 앱 {selected.Length}개를 보호 목록에서 제거할까요? 제거하면 실행할 때 PIN을 묻지 않습니다.";
+            ? Loc.T($"‘{selected[0].Name}’ 앱을 보호 목록에서 제거할까요? 제거하면 실행할 때 PIN을 묻지 않습니다.",
+                $"Remove ‘{selected[0].Name}’ from the protected list? It will no longer ask for a PIN.")
+            : Loc.T($"선택한 앱 {selected.Length}개를 보호 목록에서 제거할까요? 제거하면 실행할 때 PIN을 묻지 않습니다.",
+                $"Remove {selected.Length} apps from the protected list? They will no longer ask for a PIN.");
 
         var confirmed = await ConfirmDialog.ShowAsync(
             owner,
-            title: "목록에서 제거",
+            title: Loc.T("목록에서 제거", "Remove from list"),
             message: message,
-            confirmLabel: "제거");
+            confirmLabel: Loc.T("제거", "Remove"));
 
         if (!confirmed)
         {
@@ -498,7 +503,7 @@ public partial class AppsPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"선택한 앱을 제거할 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"선택한 앱을 제거할 수 없습니다. ({ex.Message})", $"Could not remove the selected apps. ({ex.Message})"));
         }
     }
 
@@ -534,7 +539,7 @@ public partial class AppsPage : UserControl
         {
             App.WriteCrashLog(ex);
             toggle.IsChecked = item.IsLocked;
-            _notificationService?.Error($"잠금 상태를 바꿀 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"잠금 상태를 바꿀 수 없습니다. ({ex.Message})", $"Could not change the lock state. ({ex.Message})"));
         }
         finally
         {
@@ -596,7 +601,7 @@ public partial class AppsPage : UserControl
 
         if (item.IsPackaged || string.IsNullOrWhiteSpace(item.RawPath))
         {
-            _notificationService?.Info("스토어/MSIX 앱은 폴더에서 보기를 지원하지 않습니다.");
+            _notificationService?.Info(Loc.T("스토어/MSIX 앱은 폴더에서 보기를 지원하지 않습니다.", "Show in folder is not available for Store/MSIX apps."));
             return;
         }
 
@@ -625,12 +630,12 @@ public partial class AppsPage : UserControl
                 return;
             }
 
-            _notificationService?.Warning("앱 파일 위치를 찾을 수 없습니다. 앱이 이동되었거나 삭제되었을 수 있습니다.");
+            _notificationService?.Warning(Loc.T("앱 파일 위치를 찾을 수 없습니다. 앱이 이동되었거나 삭제되었을 수 있습니다.", "Could not find the app file. It may have been moved or deleted."));
         }
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"폴더를 열 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"폴더를 열 수 없습니다. ({ex.Message})", $"Could not open the folder. ({ex.Message})"));
         }
     }
 
@@ -649,9 +654,11 @@ public partial class AppsPage : UserControl
 
         var confirmed = await ConfirmDialog.ShowAsync(
             owner,
-            title: "목록에서 제거",
-            message: $"‘{item.Name}’ 앱을 보호 목록에서 제거할까요? 제거하면 실행할 때 PIN을 묻지 않습니다.",
-            confirmLabel: "제거");
+            title: Loc.T("목록에서 제거", "Remove from list"),
+            message: Loc.T(
+                $"‘{item.Name}’ 앱을 보호 목록에서 제거할까요? 제거하면 실행할 때 PIN을 묻지 않습니다.",
+                $"Remove ‘{item.Name}’ from the protected list? It will no longer ask for a PIN."),
+            confirmLabel: Loc.T("제거", "Remove"));
 
         if (!confirmed)
         {
@@ -665,7 +672,7 @@ public partial class AppsPage : UserControl
         catch (Exception ex)
         {
             App.WriteCrashLog(ex);
-            _notificationService?.Error($"앱을 목록에서 제거할 수 없습니다. ({ex.Message})");
+            _notificationService?.Error(Loc.T($"앱을 목록에서 제거할 수 없습니다. ({ex.Message})", $"Could not remove the app from the list. ({ex.Message})"));
         }
     }
 

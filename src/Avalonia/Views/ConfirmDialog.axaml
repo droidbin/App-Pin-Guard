@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:WindowsAppProtector.Localization"
         x:Class="WindowsAppProtector.Views.ConfirmDialog"
         Width="420"
         SizeToContent="Height"
@@ -23,14 +24,14 @@
                     Spacing="{StaticResource Space2}"
                     Margin="0,8,0,0">
             <Button x:Name="CancelButton"
-                    Content="취소"
+                    Content="{l:Tr '취소', 'Cancel'}"
                     MinWidth="84"
                     IsCancel="True"
                     Click="OnCancelClick" />
 
             <Button x:Name="ConfirmButton"
                     Classes="Danger"
-                    Content="제거"
+                    Content="{l:Tr '제거', 'Remove'}"
                     MinWidth="96"
                     IsDefault="True"
                     Click="OnConfirmClick" />

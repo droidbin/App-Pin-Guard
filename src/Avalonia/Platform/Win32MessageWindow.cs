@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using WindowsAppProtector.Localization;
 
 namespace WindowsAppProtector.Platform;
 
@@ -126,9 +127,9 @@ public sealed class Win32MessageWindow : IDisposable
     private readonly string trayIconPath;
     private TrayMenuItem[] trayMenuItems =
     {
-        new(1, "열기"),
-        new(2, "전체 잠금"),
-        new(3, "종료"),
+        new(1, Loc.T("열기", "Open")),
+        new(2, Loc.T("전체 잠금", "Lock all")),
+        new(3, Loc.T("종료", "Exit")),
     };
     private string trayTooltip;
     private bool trayIconAdded;
@@ -416,7 +417,7 @@ public sealed class Win32MessageWindow : IDisposable
         var registerError = Marshal.GetLastWin32Error();
         if (classAtom == 0 && registerError != NativeMethods.ErrorClassAlreadyExists)
         {
-            throw new InvalidOperationException("단축키 메시지 창을 등록할 수 없습니다.");
+            throw new InvalidOperationException(Loc.T("단축키 메시지 창을 등록할 수 없습니다.", "Could not register the shortcut message window."));
         }
 
         // A hidden top-level window (never shown) instead of HWND_MESSAGE: message-only windows
@@ -437,7 +438,7 @@ public sealed class Win32MessageWindow : IDisposable
 
         if (handle == IntPtr.Zero)
         {
-            throw new InvalidOperationException("단축키 메시지 창을 만들 수 없습니다.");
+            throw new InvalidOperationException(Loc.T("단축키 메시지 창을 만들 수 없습니다.", "Could not create the shortcut message window."));
         }
 
         // This process runs elevated; let Explorer (medium integrity) deliver tray messages.
