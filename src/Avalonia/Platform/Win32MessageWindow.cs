@@ -593,19 +593,8 @@ public sealed class Win32MessageWindow : IDisposable
             return trayIconHandle;
         }
 
-        trayIconHandle = NativeMethods.LoadImage(
-            IntPtr.Zero,
-            trayIconPath,
-            NativeMethods.ImageIcon,
-            0,
-            0,
-            NativeMethods.LrLoadFromFile | NativeMethods.LrDefaultSize);
-        ownsTrayIconHandle = trayIconHandle != IntPtr.Zero;
-        if (!ownsTrayIconHandle)
-        {
-            trayIconHandle = NativeMethods.LoadIcon(IntPtr.Zero, NativeMethods.IdiApplication);
-        }
-
+        // The exe carries the icon (ApplicationIcon), so the tray never depends on Assets\AppIcon.ico being deployed.
+        trayIconHandle = TrayIconLoader.Load(Environment.ProcessPath, trayIconPath, out ownsTrayIconHandle);
         return trayIconHandle;
     }
 
