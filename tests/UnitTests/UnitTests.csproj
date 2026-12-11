@@ -33,5 +33,7 @@
     <Compile Include="../../src/Shared/SecureStaging.cs" Link="SecureStaging.cs" />
     <Compile Include="../../src/Avalonia/Services/GitHubUpdateService.cs" Link="GitHubUpdateService.cs" />
     <Compile Include="../../src/Avalonia/Services/StartupService.cs" Link="StartupService.cs" />
+    <Compile Include="../../src/Avalonia/Platform/NativeMethods.cs" Link="NativeMethods.cs" />
+    <Compile Include="../../src/Avalonia/Platform/TrayIconLoader.cs" Link="TrayIconLoader.cs" />
   </ItemGroup>
 </Project>

@@ -72,6 +72,8 @@ internal static class NativeMethods
     public const uint ImageIcon = 1;
     public const uint LrLoadFromFile = 0x0010;
     public const uint LrDefaultSize = 0x0040;
+    public const int SmCxSmIcon = 49;
+    public const int SmCySmIcon = 50;
     public const uint TpmPopupFlags = 0x0102;
     public const uint MfString = 0x00000000;
     public const uint MfGrayed = 0x00000001;
@@ -251,6 +253,9 @@ internal static class NativeMethods
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool DestroyIcon(IntPtr hIcon);
+
+    [DllImport("user32.dll")]
+    public static extern int GetSystemMetrics(int nIndex);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern ushort RegisterClassEx(ref WindowClassEx lpWndClass);
