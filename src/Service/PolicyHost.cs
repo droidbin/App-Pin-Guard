@@ -91,6 +91,9 @@ internal sealed class PolicyHost : IDisposable
     private void OnFileEvent(object sender, FileSystemEventArgs e)
     {
         string name = e.Name ?? string.Empty;
+        // The save's own temporary and "~RF" leftover files are not the policy; the swap itself shows up as
+        // an event on policy.json or secrets.json.
+        if (FileSwap.IsSwapTemporary(name)) return;
         if (name.StartsWith("policy.json", StringComparison.OrdinalIgnoreCase) ||
             name.StartsWith("secrets.json", StringComparison.OrdinalIgnoreCase)) RequestApply();
     }

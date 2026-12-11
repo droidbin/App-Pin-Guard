@@ -100,9 +100,92 @@ public sealed class PolicyStoreWriteTests : IDisposable
 
         Assert.Empty(failures.Distinct());
         Assert.Equal(7, Read(path));
-        // Racing replacements can make Windows leave its own "name~RFxxxx.TMP" copy; none of ours may stay.
-        Assert.DoesNotContain(Directory.GetFiles(_directory),
-            file => file != path && !Path.GetFileName(file).StartsWith(name + "~RF", StringComparison.Ordinal));
+        // Racing replacements made Windows leave its own "name~RFxxxx.TMP" copy; neither that nor ours may stay.
+        Assert.Single(Directory.GetFiles(_directory));
+    }
+
+    // The copy File.Replace could not delete (a scanner had the old file open) and a temporary file whose
+    // delete was refused, both from earlier saves: the next save removes them.
+    [Theory]
+    [InlineData("policy.json")]
+    [InlineData("secrets.json")]
+    [InlineData("ui.json")]
+    public void SaveRemovesLeftoversOfEarlierSaves(string name)
+    {
+        var path = Target(name);
+        Write(path, 1);
+        var replaceLeftover = path + "~RF1a2b3c.TMP";
+        var staleTemporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllText(replaceLeftover, "previous contents");
+        File.WriteAllText(staleTemporary, "half written");
+        File.SetLastWriteTimeUtc(staleTemporary, DateTime.UtcNow - FileSwap.StaleTemporaryAge - TimeSpan.FromMinutes(1));
+
+        Write(path, 2);
+
+        Assert.Equal(2, Read(path));
+        Assert.Equal(new[] { path }, Directory.GetFiles(_directory));
+    }
+
+    [Fact]
+    public void SaveKeepsOtherFilesAndAFreshTemporaryOfAnotherWriter()
+    {
+        var path = Target("secrets.json");
+        Write(path, 1);
+        var fresh = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var otherLeftover = Target("policy.json") + "~RF1a2b3c.TMP";
+        var unrelated = new[] { Target("secrets.json.bak"), Target("secrets.json~RFnothex.TMP"), Target("secrets.json.tmp") };
+        File.WriteAllText(fresh, "in flight");
+        File.WriteAllText(otherLeftover, "x");
+        foreach (var file in unrelated) File.WriteAllText(file, "x");
+
+        Write(path, 2);
+
+        Assert.Equal(2, Read(path));
+        Assert.True(File.Exists(fresh));
+        Assert.True(File.Exists(otherLeftover));
+        Assert.All(unrelated, file => Assert.True(File.Exists(file)));
+    }
+
+    // A leftover still held by the scanner cannot go yet; the save must succeed anyway and a later one removes it.
+    [Fact]
+    public void ALeftoverStillHeldOpenDoesNotFailTheSave()
+    {
+        var path = Target("secrets.json");
+        Write(path, 1);
+        var leftover = path + "~RF00ff.TMP";
+        File.WriteAllText(leftover, "previous contents");
+
+        using (new FileStream(leftover, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Write(path, 2);
+            Assert.True(File.Exists(leftover));
+        }
+        Assert.Equal(2, Read(path));
+
+        Write(path, 3);
+        Assert.Equal(new[] { path }, Directory.GetFiles(_directory));
+    }
+
+    [Theory]
+    [InlineData("secrets.json", "secrets.json~RF1a2b3c.TMP", true)]
+    [InlineData("secrets.json", "SECRETS.JSON~rfABCDEF.tmp", true)]
+    [InlineData("secrets.json", "secrets.json~RF.TMP", false)]
+    [InlineData("secrets.json", "secrets.json~RFzz.TMP", false)]
+    [InlineData("secrets.json", "policy.json~RF1a2b.TMP", false)]
+    [InlineData("secrets.json", "secrets.json", false)]
+    public void RecognisesReplaceLeftovers(string name, string candidate, bool expected)
+    {
+        Assert.Equal(expected, FileSwap.IsReplaceLeftover(name, candidate));
+    }
+
+    [Theory]
+    [InlineData("secrets.json~RF1a2b3c.TMP", true)]
+    [InlineData("secrets.json.0123456789abcdef0123456789abcdef.tmp", true)]
+    [InlineData("secrets.json", false)]
+    [InlineData("policy.json", false)]
+    public void TheServiceWatcherIgnoresSwapTemporaries(string name, bool expected)
+    {
+        Assert.Equal(expected, FileSwap.IsSwapTemporary(name));
     }
 
     // enforcement.txt (service) and the window agent's journal are plain text swapped in the same way.
