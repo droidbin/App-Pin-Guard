@@ -57,7 +57,7 @@ internal static class Gate
         {
             // IFEO fallback rule: this exe runs without elevation, so the block message always shows.
             GateLog.Info("gate.blocked");
-            ShowError("보호 정책에 따라 이 앱의 실행이 차단되었습니다.");
+            ShowError(UiLanguage.T("보호 정책에 따라 이 앱의 실행이 차단되었습니다.", "Your protection policy blocks this app from starting."));
             return 1;
         }
 
@@ -65,7 +65,7 @@ internal static class Gate
         {
             // Shown by the service after the process watcher ended a launch that bypassed the gate.
             GateLog.Info("gate.notice", "app=" + (args.Length > 1 ? System.IO.Path.GetFileName(args[1]) : string.Empty));
-            ShowError("PIN Guard가 잠긴 앱의 실행을 막았습니다.");
+            ShowError(UiLanguage.T("PIN Guard가 잠긴 앱의 실행을 막았습니다.", "PIN Guard stopped a locked app from starting."));
             return 1;
         }
 
@@ -75,9 +75,9 @@ internal static class Gate
         if (args.Length < 2 || args[0] != "--launch") return 1;
         try
         {
-            if (!Path.IsPathRooted(args[1])) throw new InvalidDataException("보호 앱의 전체 경로가 필요합니다.");
+            if (!Path.IsPathRooted(args[1])) throw new InvalidDataException(UiLanguage.T("보호 앱의 전체 경로가 필요합니다.", "The full path of the protected app is required."));
             string path = Path.GetFullPath(args[1]);
-            if (!File.Exists(path)) throw new FileNotFoundException("보호 앱을 찾을 수 없습니다.");
+            if (!File.Exists(path)) throw new FileNotFoundException(UiLanguage.T("보호 앱을 찾을 수 없습니다.", "The protected app could not be found."));
             string[] launchArgs = args.Skip(2).ToArray();
             GateLog.Info("gate.launch.requested", "app=" + System.IO.Path.GetFileName(path));
             GateResponse response = AuthorizeByPath(path, string.Empty);
@@ -128,7 +128,7 @@ internal static class Gate
         catch (Exception ex)
         {
             GateLog.Exception("gate.launch.failed", ex);
-            ShowError("보호 앱을 실행할 수 없습니다.\n" + ex.Message);
+            ShowError(UiLanguage.T("보호 앱을 실행할 수 없습니다.", "The protected app could not be started.") + "\n" + ex.Message);
             return 1;
         }
     }
@@ -229,7 +229,7 @@ internal static class Gate
         catch (Exception ex)
         {
             GateLog.Exception("gate.unlock.failed", ex);
-            ShowError("앱을 열 수 없습니다.\n" + ex.Message);
+            ShowError(UiLanguage.T("앱을 열 수 없습니다.", "The app could not be opened.") + "\n" + ex.Message);
             return 1;
         }
     }
@@ -259,17 +259,20 @@ internal static class Gate
 
     private static string DescribeRefusal(GateResponse response)
     {
-        if (response == null) return "PIN이 일치하지 않거나 현재 실행할 수 없는 앱입니다.";
+        string refused = UiLanguage.T("PIN이 일치하지 않거나 현재 실행할 수 없는 앱입니다.", "The PIN is incorrect, or this app cannot be started right now.");
+        if (response == null) return refused;
         switch (response.Result)
         {
             case GateSpool.ResultRateLimited:
-                return "PIN 입력 제한이 활성화되어 있습니다. " +
-                    (response.RetryAfterSeconds > 0 ? response.RetryAfterSeconds + "초 후에 다시 시도하세요." : "잠시 후 다시 시도하세요.");
+                return UiLanguage.T("PIN 입력 제한이 활성화되어 있습니다. ", "PIN entry is temporarily limited. ") +
+                    (response.RetryAfterSeconds > 0
+                        ? UiLanguage.T(response.RetryAfterSeconds + "초 후에 다시 시도하세요.", "Try again in " + response.RetryAfterSeconds + " seconds.")
+                        : UiLanguage.T("잠시 후 다시 시도하세요.", "Try again in a moment."));
             case GateSpool.ResultUnavailable:
                 // Fail closed: without an answer the app is not started.
-                return "보호 서비스가 응답하지 않아 실행할 수 없습니다.";
+                return UiLanguage.T("보호 서비스가 응답하지 않아 실행할 수 없습니다.", "The protection service is not responding, so the app cannot be started.");
             default:
-                return "PIN이 일치하지 않거나 현재 실행할 수 없는 앱입니다.";
+                return refused;
         }
     }
 
@@ -675,7 +678,7 @@ internal static class Gate
             int size = image.Capacity;
             if (!QueryFullProcessImageName(process.Process, 0, image, ref size) ||
                 !string.Equals(path, image.ToString(), StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("실행 파일을 확인하지 못했습니다.");
+                throw new InvalidOperationException(UiLanguage.T("실행 파일을 확인하지 못했습니다.", "The executable could not be verified."));
             if (!DebugActiveProcessStop(process.ProcessId) || ResumeThread(process.Thread) == uint.MaxValue)
                 throw new Win32Exception();
             started = true;

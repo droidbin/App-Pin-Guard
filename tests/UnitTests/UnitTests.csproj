@@ -20,6 +20,7 @@
   <ItemGroup>
     <Compile Include="../../src/Shared/ProductBrand.cs" Link="ProductBrand.cs" />
     <Compile Include="../../src/Shared/PinHash.cs" Link="PinHash.cs" />
+    <Compile Include="../../src/Shared/UiLanguage.cs" Link="UiLanguage.cs" />
     <Compile Include="../../src/Shared/PolicyModel.cs" Link="PolicyModel.cs" />
     <Compile Include="../../src/Shared/PolicyRules.cs" Link="PolicyRules.cs" />
     <Compile Include="../../src/Shared/PolicyStore.cs" Link="PolicyStore.cs" />

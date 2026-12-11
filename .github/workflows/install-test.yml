@@ -271,12 +271,16 @@ jobs:
               if (-not $texts) { continue }
               if ($ExpectProtectedStaging) { Test-Staging }
               $find = { param($label) $children | Where-Object { [Dialogs]::Text($_).Replace('&', '') -like $label } | Select-Object -First 1 }
+              # Setup shows Korean on a Korean OS and English otherwise; the runners are English, so accept both.
               $agree = & $find '*동의합니다*'
+              if (-not $agree) { $agree = & $find '*I agree*' }
               if ($agree) {
-                "DIALOG terms [$title] -> tick the consent box, then 설치"
+                "DIALOG terms [$title] -> tick the consent box, then Install"
                 [Dialogs]::PostMessage($agree, $click, 0, 0) | Out-Null
                 Start-Sleep -Milliseconds 800
-                [Dialogs]::PostMessage((& $find '설치'), $click, 0, 0) | Out-Null
+                $install = & $find '설치'
+                if (-not $install) { $install = & $find 'Install' }
+                [Dialogs]::PostMessage($install, $click, 0, 0) | Out-Null
                 $handled[$window] = $true
                 continue
               }
@@ -287,7 +291,7 @@ jobs:
               if (-not $button) { continue }
               $message = $texts -join ' | '
               "DIALOG [$title] $message -> $([Dialogs]::Text($button))"
-              if ($message -like '*설치 실패*') { $failure = $message }
+              if ($message -like '*설치 실패*' -or $message -like '*Installation failed*') { $failure = $message }
               [Dialogs]::PostMessage($button, $click, 0, 0) | Out-Null
               $handled[$window] = $true
             }

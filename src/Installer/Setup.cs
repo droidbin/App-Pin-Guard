@@ -67,7 +67,7 @@ internal static class Setup
             {
                 if (!File.Exists(Path.Combine(payloadDir, requiredFile)))
                 {
-                    throw new InvalidDataException("설치 파일에 필요한 구성 요소가 없습니다: " + requiredFile);
+                    throw new InvalidDataException(UiLanguage.T("설치 파일에 필요한 구성 요소가 없습니다: ", "The installer is missing a required component: ") + requiredFile);
                 }
             }
 
@@ -135,8 +135,8 @@ internal static class Setup
         }
         catch (Exception ex)
         {
-            string detail = ex.InnerException != null ? "\n\n세부 정보:\n" + ex.InnerException.Message : "";
-            MessageBoxW(IntPtr.Zero, "설치 실패:\n" + ex.Message + detail, ProductBrand.Name, MessageBoxError);
+            string detail = ex.InnerException != null ? "\n\n" + UiLanguage.T("세부 정보:", "Details:") + "\n" + ex.InnerException.Message : "";
+            MessageBoxW(IntPtr.Zero, UiLanguage.T("설치 실패:", "Installation failed:") + "\n" + ex.Message + detail, ProductBrand.Name, MessageBoxError);
             return 1;
         }
         finally
@@ -159,15 +159,15 @@ internal static class Setup
         using (var process = Process.Start(startInfo))
         {
             if (process == null)
-                throw new InvalidOperationException("앱 실행 확인을 시작하지 못했습니다.");
+                throw new InvalidOperationException(UiLanguage.T("앱 실행 확인을 시작하지 못했습니다.", "The launch check could not be started."));
             if (!process.WaitForExit(20000))
             {
                 process.Kill();
                 process.WaitForExit(5000);
-                throw new InvalidOperationException("앱 실행 확인 시간이 초과되었습니다. 기존 버전은 유지됩니다.");
+                throw new InvalidOperationException(UiLanguage.T("앱 실행 확인 시간이 초과되었습니다. 기존 버전은 유지됩니다.", "The launch check timed out. Your existing version is unchanged."));
             }
             if (process.ExitCode != 0)
-                throw new InvalidOperationException("앱 실행 확인에 실패했습니다 (0x" + process.ExitCode.ToString("X8") + "). 기존 버전은 유지됩니다.");
+                throw new InvalidOperationException(UiLanguage.T("앱 실행 확인에 실패했습니다 (0x", "The launch check failed (0x") + process.ExitCode.ToString("X8") + UiLanguage.T("). 기존 버전은 유지됩니다.", "). Your existing version is unchanged."));
         }
     }
 
@@ -497,6 +497,35 @@ internal static class Setup
         return false;
     }
 
+    private static string TermsSummary()
+    {
+        if (UiLanguage.IsKorean)
+        {
+            return
+                "[1. 시스템 변경 안내]\r\n" +
+                "• 실행 중인 이전 버전을 종료하고 제거합니다 (PIN·설정·보호 앱 목록은 보존됩니다).\r\n" +
+                "• 자동 시작되는 Windows 서비스(WindowsAppProtectorService)를 등록합니다.\r\n" +
+                "• 보호 목록에 등록한 앱의 실행을 제어하기 위해 레지스트리(IFEO) 규칙을 관리합니다.\r\n" +
+                "• 시작 메뉴 바로가기와 Windows 앱 제거 목록을 등록하며, 설정 > 앱에서 언제든 제거할 수 있습니다.\r\n\r\n" +
+                "[2. 개인정보 및 보안 안내]\r\n" +
+                "• PIN 해시와 설정은 이 PC의 로컬 폴더에만 저장되며 개발자나 외부 서버로 전송되지 않습니다.\r\n" +
+                "• 네트워크 통신은 GitHub Releases에서 업데이트를 확인하고 내려받는 용도로만 사용됩니다.\r\n" +
+                "• 현재 배포본은 코드 서명이 없는 오픈 소스 빌드입니다.\r\n\r\n" +
+                "[3. MIT License (무보증 / AS-IS)]\r\n";
+        }
+        return
+            "[1. System changes]\r\n" +
+            "\u2022 Closes and removes any running earlier version (your PIN, settings and protected app list are kept).\r\n" +
+            "\u2022 Registers an auto-start Windows service (WindowsAppProtectorService).\r\n" +
+            "\u2022 Manages registry (IFEO) rules so the apps on your protected list can be controlled.\r\n" +
+            "\u2022 Adds a Start menu shortcut and a Windows installed-apps entry; you can remove it any time in Settings > Apps.\r\n\r\n" +
+            "[2. Privacy and security]\r\n" +
+            "\u2022 Your PIN hash and settings stay in a local folder on this PC and are never sent to the developer or any outside server.\r\n" +
+            "\u2022 The network is used only to check for and download updates from GitHub Releases.\r\n" +
+            "\u2022 This release is an open-source build without a code signature.\r\n\r\n" +
+            "[3. MIT License (no warranty / AS-IS)]\r\n";
+    }
+
     private static bool ConfirmInstall(string installDir)
     {
         Application.EnableVisualStyles();
@@ -504,7 +533,7 @@ internal static class Setup
 
         using (var form = new Form())
         {
-            form.Text = ProductBrand.Name + " " + AppVersion + " 설치 — 약관 및 라이선스 동의";
+            form.Text = ProductBrand.Name + " " + AppVersion + UiLanguage.T(" 설치 — 약관 및 라이선스 동의", " Setup — Terms and License");
             form.StartPosition = FormStartPosition.CenterScreen;
             form.FormBorderStyle = FormBorderStyle.FixedDialog;
             form.MaximizeBox = false;
@@ -523,7 +552,7 @@ internal static class Setup
 
             var subtitleLabel = new Label
             {
-                Text = "설치 위치: " + installDir,
+                Text = UiLanguage.T("설치 위치: ", "Install location: ") + installDir,
                 AutoSize = true,
                 MaximumSize = new Size(520, 0),
                 Location = new Point(20, 44)
@@ -539,16 +568,7 @@ internal static class Setup
                 Location = new Point(20, 72),
                 Size = new Size(520, 276),
                 Text =
-                    "[1. 시스템 변경 안내]\r\n" +
-                    "• 실행 중인 이전 버전을 종료하고 제거합니다 (PIN·설정·보호 앱 목록은 보존됩니다).\r\n" +
-                    "• 자동 시작되는 Windows 서비스(WindowsAppProtectorService)를 등록합니다.\r\n" +
-                    "• 보호 목록에 등록한 앱의 실행을 제어하기 위해 레지스트리(IFEO) 규칙을 관리합니다.\r\n" +
-                    "• 시작 메뉴 바로가기와 Windows 앱 제거 목록을 등록하며, 설정 > 앱에서 언제든 제거할 수 있습니다.\r\n\r\n" +
-                    "[2. 개인정보 및 보안 안내]\r\n" +
-                    "• PIN 해시와 설정은 이 PC의 로컬 폴더에만 저장되며 개발자나 외부 서버로 전송되지 않습니다.\r\n" +
-                    "• 네트워크 통신은 GitHub Releases에서 업데이트를 확인하고 내려받는 용도로만 사용됩니다.\r\n" +
-                    "• 현재 배포본은 코드 서명이 없는 오픈 소스 빌드입니다.\r\n\r\n" +
-                    "[3. MIT License (무보증 / AS-IS)]\r\n" +
+                    TermsSummary() +
                     "Copyright (c) 2026 LEE HYEONGBIN (Blofinder Studio)\r\n\r\n" +
                     "Permission is hereby granted, free of charge, to any person obtaining a copy of this software " +
                     "and associated documentation files (the \"Software\"), to deal in the Software without restriction, " +
@@ -563,14 +583,14 @@ internal static class Setup
 
             var agreeCheck = new CheckBox
             {
-                Text = "위 약관 및 MIT 라이선스 내용에 동의합니다.",
+                Text = UiLanguage.T("위 약관 및 MIT 라이선스 내용에 동의합니다.", "I agree to the terms above and the MIT License."),
                 AutoSize = true,
                 Location = new Point(20, 360)
             };
 
             var installButton = new Button
             {
-                Text = "설치",
+                Text = UiLanguage.T("설치", "Install"),
                 Enabled = false,
                 DialogResult = DialogResult.OK,
                 Size = new Size(96, 30),
@@ -579,7 +599,7 @@ internal static class Setup
 
             var cancelButton = new Button
             {
-                Text = "취소",
+                Text = UiLanguage.T("취소", "Cancel"),
                 DialogResult = DialogResult.Cancel,
                 Size = new Size(96, 30),
                 Location = new Point(444, 396)
@@ -816,13 +836,13 @@ internal static class Setup
                 string.Equals(fullPath, root.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase)) ||
             !HasInstallationFiles(fullPath))
         {
-            throw new IOException("기존 WAP 설치 폴더임을 확인할 수 없어 제거하지 않았습니다: " + fullPath);
+            throw new IOException(UiLanguage.T("기존 WAP 설치 폴더임을 확인할 수 없어 제거하지 않았습니다: ", "Not removed, because this could not be confirmed as an existing WAP install folder: ") + fullPath);
         }
 
         string self = Path.GetFullPath(Assembly.GetExecutingAssembly().Location);
         if (self.StartsWith(fullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
-            throw new IOException("설치 파일을 기존 설치 폴더 밖으로 복사한 뒤 실행하세요.");
+            throw new IOException(UiLanguage.T("설치 파일을 기존 설치 폴더 밖으로 복사한 뒤 실행하세요.", "Copy the installer outside the existing install folder, then run it again."));
         }
 
         for (var directory = new DirectoryInfo(fullPath); directory != null; directory = directory.Parent)
@@ -831,7 +851,7 @@ internal static class Setup
             {
                 if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
                 {
-                    throw new IOException("연결된 설치 폴더는 자동 제거할 수 없습니다: " + fullPath);
+                    throw new LinkedFolderException(UiLanguage.T("연결된 설치 폴더는 자동 제거할 수 없습니다: ", "A linked install folder cannot be removed automatically: ") + fullPath);
                 }
             }
             catch (IOException)
@@ -865,19 +885,19 @@ internal static class Setup
                     var attributes = File.GetAttributes(entry);
                     if ((attributes & FileAttributes.ReparsePoint) != 0)
                     {
-                        throw new IOException("설치 폴더 안에 연결된 항목이 있어 제거하지 않았습니다: " + entry);
+                        throw new LinkedFolderException(UiLanguage.T("설치 폴더 안에 연결된 항목이 있어 제거하지 않았습니다: ", "Not removed, because the install folder contains a linked item: ") + entry);
                     }
                     if ((attributes & FileAttributes.Directory) != 0)
                     {
                         pending.Enqueue(entry);
                     }
                 }
-                catch (IOException ex)
+                catch (LinkedFolderException)
                 {
-                    if (ex.Message.Contains("연결된"))
-                    {
-                        throw;
-                    }
+                    throw;
+                }
+                catch (IOException)
+                {
                 }
                 catch
                 {
@@ -885,6 +905,12 @@ internal static class Setup
                 }
             }
         }
+    }
+
+    // Marks the "linked folder" refusals so callers do not have to match on the (localized) message text.
+    private sealed class LinkedFolderException : IOException
+    {
+        internal LinkedFolderException(string message) : base(message) { }
     }
 
     private static void RemovePreviousInstallRegistration()
