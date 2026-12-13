@@ -27,9 +27,16 @@ public static class StartupService
 
     public static bool IsEnabled()
     {
-        if (StartupTaskExists())
+        try
         {
-            return true;
+            if (StartupTaskExists())
+            {
+                return true;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception || ex is IOException)
+        {
+            // Task Scheduler could not be queried; the Run key below still answers.
         }
 
         using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
@@ -128,7 +135,7 @@ public static class StartupService
     private static void DeleteStartupTask()
     {
         var result = RunSchtasks("/Delete", "/TN", TaskName, "/F");
-        if (result.ExitCode != 0 && !TaskNotFound(result))
+        if (result.ExitCode != 0 && !TaskNotFound(result) && StartupTaskExists())
         {
             throw new InvalidOperationException(
                 string.IsNullOrWhiteSpace(result.Error)
@@ -175,9 +182,16 @@ public static class StartupService
 
         using var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException(Loc.T("작업 스케줄러를 실행할 수 없습니다.", "Cannot run Task Scheduler."));
-        var output = process.StandardOutput.ReadToEnd();
-        var error = process.StandardError.ReadToEnd();
+        // Read both pipes at once (a full stderr pipe would block the stdout read) and never wait forever.
+        var errorTask = process.StandardError.ReadToEndAsync();
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        if (!process.WaitForExit(30000))
+        {
+            try { process.Kill(); } catch { }
+            throw new InvalidOperationException(Loc.T("작업 스케줄러가 응답하지 않습니다.", "Task Scheduler did not respond."));
+        }
+
         process.WaitForExit();
-        return (process.ExitCode, output, error);
+        return (process.ExitCode, outputTask.GetAwaiter().GetResult(), errorTask.GetAwaiter().GetResult());
     }
 }

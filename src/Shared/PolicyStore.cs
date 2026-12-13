@@ -9,6 +9,9 @@ internal static class PolicyStore
     private const int LockTimeoutMilliseconds = 10000;
     private static readonly int[] RetryDelays = { 50, 100, 200 };
 
+    // The policy, secrets and ui files are a few kilobytes; a file this large is damaged or not ours.
+    internal const long MaxFileBytes = 16L * 1024 * 1024;
+
     // Returns null when the file does not exist. Throws InvalidDataException when it cannot be parsed.
     internal static T Read<T>(string path) where T : class
     {
@@ -21,6 +24,8 @@ internal static class PolicyStore
                 using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                     FileShare.ReadWrite | FileShare.Delete))
                 {
+                    if (stream.Length > MaxFileBytes)
+                        throw new InvalidDataException("File is too large: " + Path.GetFileName(path));
                     bytes = new byte[stream.Length];
                     int offset = 0;
                     while (offset < bytes.Length)
@@ -43,12 +48,27 @@ internal static class PolicyStore
                     return value;
                 }
             }
+            catch (FileNotFoundException) { return null; }      // removed between the check and the open
+            catch (DirectoryNotFoundException) { return null; }
+            catch (InvalidDataException) { throw; }
             catch (IOException)
             {
                 if (attempt >= RetryDelays.Length) throw;
                 Thread.Sleep(RetryDelays[attempt]);
             }
             catch (System.Runtime.Serialization.SerializationException ex)
+            {
+                throw new InvalidDataException("Cannot parse " + Path.GetFileName(path) + ": " + ex.Message, ex);
+            }
+            catch (FormatException ex)
+            {
+                throw new InvalidDataException("Cannot parse " + Path.GetFileName(path) + ": " + ex.Message, ex);
+            }
+            catch (OverflowException ex)
+            {
+                throw new InvalidDataException("Cannot parse " + Path.GetFileName(path) + ": " + ex.Message, ex);
+            }
+            catch (InvalidCastException ex)
             {
                 throw new InvalidDataException("Cannot parse " + Path.GetFileName(path) + ": " + ex.Message, ex);
             }

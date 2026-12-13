@@ -31,6 +31,45 @@ public sealed class PolicyStoreWriteTests : IDisposable
         }
     }
 
+    [Fact]
+    public void ReadReturnsNullForAMissingFile()
+    {
+        Assert.Null(PolicyStore.Read<PolicyDocument>(Target("policy.json")));
+        Assert.Null(PolicyStore.Read<PolicyDocument>(Path.Combine(_directory, "no-such-folder", "policy.json")));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{ not json")]
+    [InlineData("null")]
+    [InlineData("{\"Revision\": \"abc\"}")]
+    public void ReadReportsAnUnusableFileAsInvalidData(string content)
+    {
+        var path = Target("policy.json");
+        File.WriteAllText(path, content);
+        Assert.Throws<InvalidDataException>(() => PolicyStore.Read<PolicyDocument>(path));
+    }
+
+    [Fact]
+    public void ReadRefusesAnOversizedFileWithoutLoadingIt()
+    {
+        var path = Target("ui.json");
+        using (var stream = new FileStream(path, FileMode.Create))
+            stream.SetLength(PolicyStore.MaxFileBytes + 1);
+        Assert.Throws<InvalidDataException>(() => PolicyStore.Read<UiSettings>(path));
+    }
+
+    [Fact]
+    public void SwapInFailsAtOnceWhenTheTemporaryFileIsGone()
+    {
+        var path = Target("policy.json");
+        Write(path, 1);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.ThrowsAny<IOException>(() => FileSwap.SwapIn(path + ".missing.tmp", path));
+        Assert.True(watch.ElapsedMilliseconds < 1000, "should not retry for a temporary file that does not exist");
+        Assert.Equal(1, Read(path));
+    }
+
     // Its own thread, not the thread pool: a busy CI runner can keep a pool thread (and so the release)
     // waiting for seconds, past the save's retry budget, which made these tests fail now and then.
     private static Thread ReleaseLater(FileStream handle)

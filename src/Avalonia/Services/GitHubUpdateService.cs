@@ -28,9 +28,30 @@ public sealed class GitHubUpdateService
     public async Task<UpdateCheckResult> CheckForUpdateAsync(
         string channel = StableChannel, CancellationToken cancellationToken = default)
     {
-        return string.Equals(channel, BetaChannel, StringComparison.OrdinalIgnoreCase)
-            ? await CheckBetaChannelAsync(cancellationToken)
-            : await CheckStableChannelAsync(cancellationToken);
+        try
+        {
+            return string.Equals(channel, BetaChannel, StringComparison.OrdinalIgnoreCase)
+                ? await CheckBetaChannelAsync(cancellationToken)
+                : await CheckStableChannelAsync(cancellationToken);
+        }
+        catch (HttpRequestException)
+        {
+            return UpdateCheckResult.Failed(Loc.T(
+                "GitHub에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.",
+                "Could not reach GitHub. Check your internet connection and try again."));
+        }
+        catch (JsonException)
+        {
+            return UpdateCheckResult.Failed(Loc.T(
+                "GitHub 릴리즈 정보가 올바르지 않습니다. 잠시 후 다시 시도하세요.",
+                "The GitHub release information is not valid. Try again later."));
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return UpdateCheckResult.Failed(Loc.T(
+                "GitHub 응답이 너무 오래 걸립니다. 잠시 후 다시 시도하세요.",
+                "GitHub took too long to answer. Try again later."));
+        }
     }
 
     private async Task<UpdateCheckResult> CheckBetaChannelAsync(CancellationToken cancellationToken)
@@ -177,9 +198,15 @@ public sealed class GitHubUpdateService
         GitHubReleaseInfo release,
         CancellationToken cancellationToken = default)
     {
+        // Refuse before anything is downloaded: an installer that cannot be verified is never started.
         if (!IsValidSha256(release.Sha256))
         {
             throw new InvalidDataException(Loc.T("릴리스에 유효한 SHA-256 검증 정보가 없습니다. 설치를 중단했습니다.", "The release has no valid SHA-256 information. Installation stopped."));
+        }
+
+        if (!IsSafeAssetName(release.AssetName) || !IsHttpsUrl(release.AssetDownloadUrl))
+        {
+            throw new InvalidDataException(Loc.T("릴리스의 다운로드 정보가 올바르지 않습니다. 설치를 중단했습니다.", "The release download information is not valid. Installation stopped."));
         }
 
         // The installer is verified here and then started with administrator rights, so it is downloaded into
@@ -187,26 +214,78 @@ public sealed class GitHubUpdateService
         // account could otherwise replace it (or, for the zip asset, what is unpacked) after the hash check.
         SecureStaging.DeleteStale(UpdateStagingPrefix, keep: string.Empty);
         var updateDirectory = SecureStaging.CreateDirectory(UpdateStagingPrefix);
-
-        var assetPath = Path.Combine(updateDirectory, Path.GetFileName(release.AssetName));
-        using (var response = await HttpClient.GetAsync(release.AssetDownloadUrl, cancellationToken))
+        try
         {
-            response.EnsureSuccessStatusCode();
-            await using var downloadStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            await using var fileStream = File.Create(assetPath);
-            await downloadStream.CopyToAsync(fileStream, cancellationToken);
+            var assetPath = Path.Combine(updateDirectory, release.AssetName);
+            await DownloadFileAsync(release.AssetDownloadUrl, assetPath, cancellationToken);
+            await VerifySha256Async(assetPath, release.Sha256, cancellationToken);
+            return ExtractSetupIfPackaged(assetPath, updateDirectory);
         }
-
-        await using (var assetStream = File.OpenRead(assetPath))
+        catch
         {
-            var actualHash = await SHA256.HashDataAsync(assetStream, cancellationToken);
-            if (!CryptographicOperations.FixedTimeEquals(actualHash, Convert.FromHexString(release.Sha256)))
+            // A failed or tampered download must not stay behind (or be found again by a retry).
+            try { Directory.Delete(updateDirectory, recursive: true); } catch { }
+            throw;
+        }
+    }
+
+    private static async Task DownloadFileAsync(string url, string assetPath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await HttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (!response.IsSuccessStatusCode)
             {
-                File.Delete(assetPath);
-                throw new InvalidDataException(Loc.T("다운로드한 업데이트 파일의 SHA-256이 릴리스 정보와 일치하지 않습니다.", "The SHA-256 of the downloaded file does not match the release."));
+                throw new IOException(Loc.T(
+                    $"업데이트 파일을 다운로드할 수 없습니다. ({(int)response.StatusCode})",
+                    $"Could not download the update file. ({(int)response.StatusCode})"));
             }
+
+            await using var downloadStream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            await using var fileStream = new FileStream(assetPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await downloadStream.CopyToAsync(fileStream, cancellationToken);
+            await fileStream.FlushAsync(cancellationToken);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new IOException(Loc.T(
+                "업데이트 파일을 다운로드하는 중 연결이 끊겼습니다. 인터넷 연결을 확인한 뒤 다시 시도하세요.",
+                "The connection was lost while downloading the update. Check your internet connection and try again."), ex);
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new IOException(Loc.T(
+                "업데이트 파일 다운로드가 시간 초과되었습니다. 다시 시도하세요.",
+                "Downloading the update timed out. Try again."), ex);
+        }
+    }
+
+    /// <summary>Throws InvalidDataException unless the file's SHA-256 equals the expected hex digest; deletes the file then.</summary>
+    internal static async Task VerifySha256Async(string path, string expectedHex, CancellationToken cancellationToken = default)
+    {
+        if (!IsValidSha256(expectedHex))
+        {
+            throw new InvalidDataException(Loc.T("릴리스에 유효한 SHA-256 검증 정보가 없습니다. 설치를 중단했습니다.", "The release has no valid SHA-256 information. Installation stopped."));
         }
 
+        byte[] actualHash;
+        await using (var assetStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            actualHash = await SHA256.HashDataAsync(assetStream, cancellationToken);
+        }
+
+        if (!CryptographicOperations.FixedTimeEquals(actualHash, Convert.FromHexString(expectedHex)))
+        {
+            try { File.Delete(path); } catch { }
+            throw new InvalidDataException(Loc.T(
+                "다운로드한 업데이트 파일의 SHA-256이 릴리스 정보와 일치하지 않습니다. 파일이 손상되었거나 변조되었을 수 있어 설치하지 않았습니다.",
+                "The SHA-256 of the downloaded file does not match the release. It may be corrupted or tampered with, so it was not installed."));
+        }
+    }
+
+    /// <summary>Returns the Setup.exe to start: the asset itself, or the one inside the verified zip.</summary>
+    internal static string ExtractSetupIfPackaged(string assetPath, string updateDirectory)
+    {
         if (Path.GetExtension(assetPath).Equals(".exe", StringComparison.OrdinalIgnoreCase))
         {
             return assetPath;
@@ -215,7 +294,15 @@ public sealed class GitHubUpdateService
         if (Path.GetExtension(assetPath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
         {
             var extractDirectory = Path.Combine(updateDirectory, "package");
-            ZipFile.ExtractToDirectory(assetPath, extractDirectory);
+            try
+            {
+                ZipFile.ExtractToDirectory(assetPath, extractDirectory);
+            }
+            catch (InvalidDataException ex)
+            {
+                throw new InvalidDataException(Loc.T("다운로드한 업데이트 패키지가 손상되었습니다.", "The downloaded update package is damaged."), ex);
+            }
+
             var setupPath = Directory
                 .EnumerateFiles(extractDirectory, "Setup.exe", SearchOption.AllDirectories)
                 .FirstOrDefault();
@@ -227,6 +314,20 @@ public sealed class GitHubUpdateService
         }
 
         throw new InvalidOperationException(Loc.T("다운로드한 업데이트 패키지에서 Setup.exe를 찾을 수 없습니다.", "Setup.exe was not found in the downloaded package."));
+    }
+
+    /// <summary>A bare file name: no folder, no "..", no characters Windows rejects.</summary>
+    internal static bool IsSafeAssetName(string name)
+    {
+        return !string.IsNullOrWhiteSpace(name) &&
+            name == Path.GetFileName(name) &&
+            name != "." && name != ".." &&
+            name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+    }
+
+    internal static bool IsHttpsUrl(string url)
+    {
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
     }
 
     private static HttpClient CreateHttpClient()
@@ -308,9 +409,9 @@ public sealed class GitHubUpdateService
             : string.Empty;
     }
 
-    internal static bool IsValidSha256(string value)
+    internal static bool IsValidSha256(string? value)
     {
-        return value != null && value.Length == 64 && value.All(Uri.IsHexDigit);
+        return value is not null && value.Length == 64 && value.All(Uri.IsHexDigit);
     }
 
     private static string GetString(JsonElement element, string propertyName)
