@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.ServiceProcess;
+using System.Text;
 using System.Threading;
 
 internal static class Program
@@ -27,6 +28,10 @@ internal static class Program
             }
             return 0;
         }
+
+        // Run by Uninstall.bat first; exit code 0 lets the removal go on.
+        if (args.Any(arg => string.Equals(arg, "--uninstall-verify", StringComparison.OrdinalIgnoreCase)))
+            return UninstallVerify.Run();
 
         // Run by Uninstall.bat before the service is stopped: unlock everything so the agent restores hidden
         // windows, wait until the service has applied it, then tell the agents to exit.
@@ -98,6 +103,75 @@ internal static class Program
             if (disposing) worker.Dispose();
             base.Dispose(disposing);
         }
+    }
+}
+
+// The console side of UninstallGuard: PIN typed by hand (masked, never piped in), attempts kept across runs.
+internal static class UninstallVerify
+{
+    private const int MaxPinLength = 32;
+
+    internal static int Run()
+    {
+        try
+        {
+            PolicyStore.HealDocuments();
+            // Throws on a secrets file that cannot be used and has no backup: the PIN cannot be checked, so refuse.
+            PinRecord record = PolicyStore.LoadSecrets().AppPin;
+            if (!record.IsSet) return 0;
+            if (Console.IsInputRedirected)
+            {
+                Console.Error.WriteLine(UiLanguage.T("PIN은 키보드로 직접 입력해야 합니다.", "The PIN has to be typed on the keyboard."));
+                return 1;
+            }
+
+            string attempts = Path.Combine(WapPaths.AttemptsDir, "uninstall.json");
+            bool verified = UninstallGuard.Verify(record,
+                delegate
+                {
+                    try { return PolicyStore.Read<LaunchAttemptState>(attempts) ?? new LaunchAttemptState(); }
+                    catch (InvalidDataException) { return new LaunchAttemptState(); }
+                },
+                // A count that cannot be stored throws, which refuses the uninstall.
+                delegate(LaunchAttemptState state) { PolicyStore.WriteAtomic(attempts, state); },
+                ReadPin,
+                delegate { return DateTime.UtcNow; },
+                delegate(TimeSpan delay) { Thread.Sleep(delay); },
+                delegate(string message) { Console.WriteLine(message); });
+            return verified ? 0 : 1;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(UiLanguage.T("PIN을 확인할 수 없습니다: ", "The PIN could not be checked: ") + ex.Message);
+            return 1;
+        }
+    }
+
+    private static string ReadPin()
+    {
+        // Keys typed (or injected) before the prompt appeared do not count.
+        while (Console.KeyAvailable) Console.ReadKey(true);
+        Console.Write(UiLanguage.T("제거하려면 PIN을 입력하세요 (취소: Esc): ", "Enter your PIN to uninstall (Esc cancels): "));
+        var pin = new StringBuilder();
+        while (true)
+        {
+            ConsoleKeyInfo key = Console.ReadKey(true);
+            if (key.Key == ConsoleKey.Enter) break;
+            if (key.Key == ConsoleKey.Escape) { pin.Length = 0; break; }
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (pin.Length == 0) continue;
+                pin.Length--;
+                Console.Write("\b \b");
+            }
+            else if (!char.IsControl(key.KeyChar) && pin.Length < MaxPinLength)
+            {
+                pin.Append(key.KeyChar);
+                Console.Write('*');
+            }
+        }
+        Console.WriteLine();
+        return pin.ToString();
     }
 }
 

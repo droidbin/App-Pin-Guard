@@ -32,6 +32,7 @@
     <Compile Include="../../src/Avalonia/Services/ActivityFormatter.cs" Link="ActivityFormatter.cs" />
     <Compile Include="../../src/Shared/StatusModel.cs" Link="StatusModel.cs" />
     <Compile Include="../../src/Service/UnlockTable.cs" Link="UnlockTable.cs" />
+    <Compile Include="../../src/Service/UninstallGuard.cs" Link="UninstallGuard.cs" />
     <Compile Include="../../src/Shared/WapPaths.cs" Link="WapPaths.cs" />
     <Compile Include="../../src/Shared/WapSecurity.cs" Link="WapSecurity.cs" />
     <Compile Include="../../src/Shared/SecureStaging.cs" Link="SecureStaging.cs" />

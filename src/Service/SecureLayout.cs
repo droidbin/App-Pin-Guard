@@ -20,7 +20,8 @@ internal static class SecureLayout
         EnsureDirectory(WapPaths.ResponsesDir, true, null, 0);
         EnsureDirectory(WapPaths.LogsDir, true, WapSecurity.UsersSid, FileSystemRights.ReadAndExecute | FileSystemRights.Synchronize);
 
-        foreach (string file in new[] { WapPaths.PolicyFile, WapPaths.SecretsFile, WapPaths.UiSettingsFile })
+        foreach (string file in new[] { WapPaths.PolicyFile, WapPaths.SecretsFile, WapPaths.UiSettingsFile,
+            WapPaths.PolicyFile + PolicyStore.BackupSuffix, WapPaths.SecretsFile + PolicyStore.BackupSuffix })
             if (File.Exists(file)) ProtectFile(file);
 
         // Files left by an older build keep their old, SYSTEM-only ACL (File.Replace preserves it), which hides

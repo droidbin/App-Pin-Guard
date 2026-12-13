@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Principal;
 using System.Threading;
@@ -45,6 +46,7 @@ internal sealed class ProtectionWorker : IDisposable
             using (WindowsIdentity identity = WindowsIdentity.GetCurrent()) isSystem = identity.IsSystem;
             if (isSystem)
             {
+                HardenService();
                 agents = new AgentSupervisor(agentPath, status);
                 try { agents.Start(); }
                 catch (Exception ex) { ServiceLog.Exception("agent.supervisor.failed", ex); }
@@ -61,6 +63,26 @@ internal sealed class ProtectionWorker : IDisposable
             ServiceLog.Info("service.started");
             ServiceLog.EventLogEntry("Service started.", System.Diagnostics.EventLogEntryType.Information);
         }
+    }
+
+    // Puts the service's own access rights back on every start (WapSecurity explains what they do and do not stop).
+    private static void HardenService()
+    {
+        try
+        {
+            var start = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "sc.exe"),
+                Arguments = "sdset " + WapPaths.ServiceName + " \"" + WapSecurity.ServiceSddlHardened + "\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            using (Process process = Process.Start(start))
+            {
+                if (!process.WaitForExit(5000) || process.ExitCode != 0) ServiceLog.Error("service.harden.failed");
+            }
+        }
+        catch (Exception ex) { ServiceLog.Exception("service.harden.failed", ex); }
     }
 
     // Stops the service's own components. IFEO rules stay in place and the session agents keep running, so

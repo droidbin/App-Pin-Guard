@@ -26,6 +26,12 @@
   - 에이전트가 비정상 종료해도 숨긴 창을 복원하지 않습니다.
   - 창 복원은 오직 "정책상 해제"일 때만 일어납니다.
 
+## 관리자에 대한 과속 방지턱 (보안 경계 아님)
+
+- 제거(`Uninstall.bat`)는 PIN 확인 뒤에만 진행합니다. 직접 입력만 받고, 실패 지연과 잠금 횟수를 `Runtime\attempts\uninstall.json`에 저장합니다.
+- 서비스 DACL에서 Administrators의 중지·일시 중지·구성 변경·삭제를 제외합니다(`WRITE_DAC`은 남아 있어 되돌릴 수 있습니다).
+- `policy.json`, `secrets.json`은 삭제·손상 시 `.bak`에서 복구합니다.
+
 ## 방어하지 않는 것
 
 - 관리자 권한을 가진 행위자(서비스 중지·삭제, IFEO 키 삭제, 파일 직접 수정, 디버그 권한으로 에이전트 종료).
@@ -37,7 +43,7 @@
 
 | 경로 | SYSTEM | Administrators | Users |
 |---|---|---|---|
-| `policy.json`, `secrets.json`, `ui.json` | 모든 권한 | 모든 권한 | — |
+| `policy.json`, `secrets.json`, `ui.json`, `.bak` | 모든 권한 | 모든 권한 | — |
 | `Runtime\` (`enforcement.txt`, `status.json`) | 모든 권한 | 모든 권한 | 읽기 |
 | `Runtime\attempts\` | 모든 권한 | 모든 권한 | — |
 | `Gate\Requests\` | 모든 권한 | 모든 권한 | 이 폴더에만 파일 만들기 |
