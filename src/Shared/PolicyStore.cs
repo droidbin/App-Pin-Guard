@@ -153,9 +153,14 @@ internal static class PolicyStore
                 if (stored != null) current = stored.Revision;
             }
             catch (InvalidDataException) { }
-            if (secrets != null) WriteAtomic(WapPaths.SecretsFile, secrets);
+            if (secrets != null)
+            {
+                WriteAtomic(WapPaths.SecretsFile, secrets);
+                BackUp<SecretsDocument>(WapPaths.SecretsFile);
+            }
             policy.Revision = Math.Max(current, policy.Revision) + 1;
             WriteAtomic(WapPaths.PolicyFile, policy);
+            BackUp<PolicyDocument>(WapPaths.PolicyFile);
             return policy.Revision;
         }
     }
@@ -163,7 +168,126 @@ internal static class PolicyStore
     internal static void SaveSecrets(SecretsDocument secrets)
     {
         using (WapSecurity.AcquirePolicyLock(LockTimeoutMilliseconds))
+        {
             WriteAtomic(WapPaths.SecretsFile, secrets);
+            BackUp<SecretsDocument>(WapPaths.SecretsFile);
+        }
+    }
+
+    // ---- self-healing ------------------------------------------------------------------------------
+    // policy.json and secrets.json each keep a copy of their last usable contents in "<name>.bak", in the same
+    // SYSTEM-and-Administrators folder. It undoes accidents and damage (a deleted or half-written file), not an
+    // administrator: whoever can delete the file can delete the copy too.
+
+    internal const string BackupSuffix = ".bak";
+    internal const string DamagedSuffix = ".damaged";
+
+    // Foreign is a readable file of another schema version: it is neither copied nor replaced.
+    private enum FileState { Missing, Damaged, Foreign, Usable }
+
+    // Restores both files where needed and returns the names of those that were restored.
+    internal static System.Collections.Generic.List<string> HealDocuments()
+    {
+        var restored = new System.Collections.Generic.List<string>();
+        using (WapSecurity.AcquirePolicyLock(LockTimeoutMilliseconds))
+        {
+            if (Heal<SecretsDocument>(WapPaths.SecretsFile)) restored.Add(Path.GetFileName(WapPaths.SecretsFile));
+            if (Heal<PolicyDocument>(WapPaths.PolicyFile)) restored.Add(Path.GetFileName(WapPaths.PolicyFile));
+        }
+        return restored;
+    }
+
+    internal static void BackUpDocuments()
+    {
+        using (WapSecurity.AcquirePolicyLock(LockTimeoutMilliseconds))
+        {
+            BackUp<SecretsDocument>(WapPaths.SecretsFile);
+            BackUp<PolicyDocument>(WapPaths.PolicyFile);
+        }
+    }
+
+    // Copies a usable file over its backup. Best effort: a failed copy must not fail the save it follows.
+    internal static void BackUp<T>(string path) where T : class
+    {
+        try
+        {
+            if (Probe<T>(path) == FileState.Usable && !SameContent(path, path + BackupSuffix))
+                CopyAtomic(path, path + BackupSuffix);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    // Puts the backup back when the file is gone or cannot be used. The damaged file is kept beside it.
+    internal static bool Heal<T>(string path) where T : class
+    {
+        try
+        {
+            FileState state = Probe<T>(path);
+            if (state == FileState.Usable || state == FileState.Foreign) return false;
+            if (Probe<T>(path + BackupSuffix) != FileState.Usable) return false;
+            if (state == FileState.Damaged) File.Copy(path, path + DamagedSuffix, true);
+            CopyAtomic(path + BackupSuffix, path);
+            return true;
+        }
+        // A file that is only held by another program right now is not damaged; try again later.
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    private static FileState Probe<T>(string path) where T : class
+    {
+        T value;
+        try { value = Read<T>(path); }
+        catch (InvalidDataException) { return FileState.Damaged; }
+        if (value == null) return FileState.Missing;
+
+        var policy = value as PolicyDocument;
+        if (policy != null)
+            return policy.SchemaVersion == PolicyDocument.CurrentSchemaVersion ? FileState.Usable : FileState.Foreign;
+
+        var secrets = value as SecretsDocument;
+        if (secrets != null)
+        {
+            if (secrets.SchemaVersion != SecretsDocument.CurrentSchemaVersion) return FileState.Foreign;
+            if (secrets.AppPin != null && !PinHash.IsValid(secrets.AppPin)) return FileState.Damaged;
+            if (secrets.AppPins != null)
+                foreach (AppPinEntry entry in secrets.AppPins)
+                    if (entry == null || entry.Pin == null || !PinHash.IsValid(entry.Pin)) return FileState.Damaged;
+        }
+        return FileState.Usable;
+    }
+
+    private static bool SameContent(string first, string second)
+    {
+        if (!File.Exists(second)) return false;
+        byte[] a = File.ReadAllBytes(first);
+        byte[] b = File.ReadAllBytes(second);
+        if (a.Length != b.Length) return false;
+        for (int i = 0; i < a.Length; i++)
+            if (a[i] != b[i]) return false;
+        return true;
+    }
+
+    private static void CopyAtomic(string source, string target)
+    {
+        string temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            byte[] bytes = File.ReadAllBytes(source);
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(true);
+            }
+            FileSwap.SwapIn(temporary, target);
+        }
+        finally
+        {
+            try { if (File.Exists(temporary)) File.Delete(temporary); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     // ---- ui.json -----------------------------------------------------------------------------------

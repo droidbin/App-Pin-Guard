@@ -315,11 +315,16 @@ internal static class Setup
 
         RunHidden("sc.exe", "create " + ServiceName + " binPath= \"" + servicePath + "\" start= auto DisplayName= \"" + ProductBrand.Name + " Service\"");
         RunHidden("sc.exe", "failure " + ServiceName + " reset= 60 actions= restart/5000/restart/5000/restart/5000");
+        RunHidden("sc.exe", "failureflag " + ServiceName + " 1");
+        // Last: after this, reconfiguring the service needs the rights to be restored first.
+        RunHidden("sc.exe", "sdset " + ServiceName + " \"" + WapSecurity.ServiceSddlHardened + "\"");
         RunHidden("sc.exe", "start " + ServiceName);
     }
 
     private static void StopAndDeleteService()
     {
+        // A hardened service (WapSecurity) refuses stop and delete until the rights are given back.
+        RunHidden("sc.exe", "sdset " + ServiceName + " \"" + WapSecurity.ServiceSddlRestored + "\"");
         RunHidden("sc.exe", "stop " + ServiceName);
         RunHidden("sc.exe", "delete " + ServiceName);
     }
@@ -666,9 +671,17 @@ internal static class Setup
             "  powershell -NoProfile -ExecutionPolicy Bypass -Command \"Start-Process -FilePath '%~f0' -Verb RunAs\"\r\n" +
             "  exit /b\r\n" +
             ")\r\n" +
+            // Nothing is touched until the PIN is verified. Any failure, a missing service exe included, stops here.
+            "\"%~dp0WindowsAppProtector.Service.exe\" --uninstall-verify\r\n" +
+            "if errorlevel 1 (\r\n" +
+            "  echo Uninstall cancelled. " + ProductBrand.Name + " was not changed.\r\n" +
+            "  pause\r\n" +
+            "  exit /b 1\r\n" +
+            ")\r\n" +
             // Unlock everything and wait until the service has applied it (the agent restores hidden windows),
             // then tell the window agents to exit. Rules and data are removed only after that.
             "\"%~dp0WindowsAppProtector.Service.exe\" --uninstall-prepare >nul 2>&1\r\n" +
+            "sc sdset WindowsAppProtectorService \"" + WapSecurity.ServiceSddlRestored + "\" >nul 2>&1\r\n" +
             "sc stop WindowsAppProtectorService >nul 2>&1\r\n" +
             "sc delete WindowsAppProtectorService >nul 2>&1\r\n" +
             "taskkill /IM WindowsAppProtector.WinUI.exe /F >nul 2>&1\r\n" +

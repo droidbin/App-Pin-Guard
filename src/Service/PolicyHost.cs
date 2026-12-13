@@ -62,6 +62,7 @@ internal sealed class PolicyHost : IDisposable
             watcher.Created += OnFileEvent;
             watcher.Changed += OnFileEvent;
             watcher.Renamed += OnFileEvent;
+            watcher.Deleted += OnFileEvent;
             watcher.EnableRaisingEvents = true;
         }
         catch (Exception ex)
@@ -94,6 +95,9 @@ internal sealed class PolicyHost : IDisposable
         // The save's own temporary and "~RF" leftover files are not the policy; the swap itself shows up as
         // an event on policy.json or secrets.json.
         if (FileSwap.IsSwapTemporary(name)) return;
+        // Written by the apply itself.
+        if (name.EndsWith(PolicyStore.BackupSuffix, StringComparison.OrdinalIgnoreCase) ||
+            name.EndsWith(PolicyStore.DamagedSuffix, StringComparison.OrdinalIgnoreCase)) return;
         if (name.StartsWith("policy.json", StringComparison.OrdinalIgnoreCase) ||
             name.StartsWith("secrets.json", StringComparison.OrdinalIgnoreCase)) RequestApply();
     }
@@ -129,6 +133,8 @@ internal sealed class PolicyHost : IDisposable
             try
             {
                 LegacyMigration.Run();
+                // A deleted or damaged policy.json / secrets.json comes back from its backup before it is read.
+                foreach (string name in PolicyStore.HealDocuments()) ServiceLog.Warn("policy.restored", "file=" + name);
                 policy = PolicyStore.LoadPolicy();
                 secrets = PolicyStore.LoadSecrets();
             }
@@ -145,6 +151,12 @@ internal sealed class PolicyHost : IDisposable
                 if (error != lastError) ServiceLog.Error("policy.load.failed", "message=" + error);
             }
             lastError = error;
+            // Keeps the backups current however the files were written (the UI, a migration, an older build).
+            if (error == null)
+            {
+                try { PolicyStore.BackUpDocuments(); }
+                catch (TimeoutException ex) { ServiceLog.Exception("policy.backup.failed", ex); }
+            }
 
             if (error != null)
             {

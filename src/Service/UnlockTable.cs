@@ -15,6 +15,14 @@ internal enum AuthResult
 [DataContract]
 internal sealed class LaunchAttemptState
 {
+    internal const int MaxLockoutSeconds = 900;
+
+    // No lockout before the fifth wrong PIN, then 30 seconds, doubling up to 15 minutes.
+    internal static int LockoutSeconds(int failed)
+    {
+        return failed < 5 ? 0 : Math.Min(MaxLockoutSeconds, 30 * (1 << Math.Min(failed - 5, 10)));
+    }
+
     [DataMember] public int Failed { get; set; }
     [DataMember] public long DeadlineUtcTicks { get; set; }
 }
@@ -125,8 +133,8 @@ internal sealed class UnlockTable
             }
 
             state.Failed = Math.Min(state.Failed + 1, 15);
-            if (state.Failed >= 5)
-                state.DeadlineUtcTicks = utcNow.AddSeconds(Math.Min(900, 30 * (1 << (state.Failed - 5)))).Ticks;
+            int lockout = LaunchAttemptState.LockoutSeconds(state.Failed);
+            if (lockout > 0) state.DeadlineUtcTicks = utcNow.AddSeconds(lockout).Ticks;
             WriteAttempts(sid, state);
             if (state.DeadlineUtcTicks > utcNow.Ticks)
             {

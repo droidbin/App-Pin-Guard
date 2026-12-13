@@ -69,7 +69,7 @@ foreach ($required in @("hostfxr.dll", "coreclr.dll", "Avalonia.Base.dll", "libS
 function Get-SharedSources([string[]]$names) { $names | ForEach-Object { Join-Path $root ("src\Shared\" + $_ + ".cs") } }
 $productBrandSource = Join-Path $root "src\Shared\ProductBrand.cs"
 $serviceSources = @(Get-ChildItem -LiteralPath (Join-Path $root "src\Service") -Filter *.cs | ForEach-Object { $_.FullName }) +
-    (Get-SharedSources @("ProductBrand", "WapPaths", "WapLog", "PolicyModel", "PolicyStore", "FileSwap", "PolicyRules", "PinHash", "GateSpool", "StatusModel", "EnforcementFile", "LegacyMigration", "WapSecurity"))
+    (Get-SharedSources @("ProductBrand", "WapPaths", "WapLog", "PolicyModel", "PolicyStore", "FileSwap", "PolicyRules", "PinHash", "GateSpool", "StatusModel", "EnforcementFile", "LegacyMigration", "WapSecurity", "UiLanguage"))
 $gateShared = Get-SharedSources @("ProductBrand", "WapPaths", "WapLog", "GateSpool", "WapSecurity", "EnforcementFile", "EnforcementSignal", "WindowResolver", "UiLanguage")
 $agentShared = Get-SharedSources @("FileSwap", "WapPaths", "WapLog", "WapSecurity", "EnforcementFile", "WindowResolver")
 $setupShared = Get-SharedSources @("ProductBrand", "WapPaths", "WapSecurity", "SecureStaging", "UiLanguage")

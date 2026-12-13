@@ -7,6 +7,25 @@ if errorlevel 1 (
   exit /b
 )
 
+rem Nothing is touched until the installed program has verified the PIN.
+set "WAP_SERVICE=%ProgramFiles%\Windows App Protector\WindowsAppProtector.Service.exe"
+if exist "%WAP_SERVICE%" goto verify
+if not exist "%ProgramData%\Windows App Protector\secrets.json" goto remove
+echo The installed program is missing, so the PIN cannot be checked.
+echo Run Setup.exe again to repair the installation, then uninstall.
+pause
+exit /b 1
+
+:verify
+"%WAP_SERVICE%" --uninstall-verify
+if errorlevel 1 (
+  echo Uninstall cancelled. App PIN Guard was not changed.
+  pause
+  exit /b 1
+)
+
+:remove
+sc sdset WindowsAppProtectorService "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)" >nul 2>&1
 sc stop WindowsAppProtectorService >nul 2>&1
 sc delete WindowsAppProtectorService >nul 2>&1
 taskkill /IM WindowsAppProtector.WinUI.exe /F >nul 2>&1

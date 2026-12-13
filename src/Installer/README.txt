@@ -10,6 +10,7 @@ Install:
 Uninstall:
 1. Open the Start menu and run "App PIN Guard Uninstall".
 2. You can also double-click Uninstall.bat in this folder.
+3. If a PIN is set, you have to type it before anything is removed.
 
 Notes:
 - .NET and Avalonia runtimes are included. No separate runtime installation or internet connection is required for setup.

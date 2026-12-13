@@ -6,6 +6,15 @@ using System.Threading;
 
 internal static class WapSecurity
 {
+    // Access rights of the Windows service. Restored is what Windows gives a new service. Hardened takes stop,
+    // pause, reconfigure and delete away from Administrators, so "sc stop", "net stop", Task Manager and
+    // "sc delete" are refused. It is a speed bump, not a boundary: an administrator keeps WRITE_DAC and can give
+    // the rights back (which is what Setup.exe and Uninstall.bat do), and can still end the process.
+    internal const string ServiceSddlRestored =
+        "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)";
+    internal const string ServiceSddlHardened =
+        "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCLCSWRPLOCRRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)";
+
     internal static SecurityIdentifier SystemSid
     {
         get { return new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null); }
