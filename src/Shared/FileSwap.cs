@@ -48,6 +48,8 @@ internal static class FileSwap
                 catch (Exception ex)
                 {
                     if (!(ex is IOException) && !(ex is UnauthorizedAccessException)) throw;
+                    // A temporary file that is gone cannot be swapped in by waiting; fail at once, not after 3 s.
+                    if (!File.Exists(temporary)) throw;
                     if (attempt >= Delays.Length)
                     {
                         RemoveLeftovers(path, temporary);

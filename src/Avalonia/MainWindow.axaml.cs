@@ -1100,13 +1100,28 @@ public partial class MainWindow : Window
         _notificationService.Info(Loc.T("업데이트를 다운로드하는 중입니다.", "Downloading the update."));
         var installerPath = await _updateService.DownloadInstallerAsync(release);
 
-        Process.Start(new ProcessStartInfo
+        try
         {
-            FileName = installerPath,
-            Arguments = "--update-pid " + Environment.ProcessId + " --install-dir " + QuoteArgument(AppContext.BaseDirectory),
-            UseShellExecute = true,
-            Verb = "runas",
-        });
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = installerPath,
+                Arguments = "--update-pid " + Environment.ProcessId + " --install-dir " + QuoteArgument(AppContext.BaseDirectory),
+                UseShellExecute = true,
+                Verb = "runas",
+            });
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            // The verified installer is not left behind when it cannot be started.
+            try { Directory.Delete(Path.GetDirectoryName(installerPath)!, recursive: true); } catch { }
+            const int ErrorCancelled = 1223;
+            throw new InvalidOperationException(ex.NativeErrorCode == ErrorCancelled
+                ? Loc.T("관리자 권한 요청이 취소되어 업데이트를 설치하지 않았습니다. 다시 시도하세요.",
+                    "The administrator prompt was cancelled, so the update was not installed. Try again.")
+                : Loc.T("설치 프로그램을 시작할 수 없습니다. Windows SmartScreen 또는 보안 프로그램이 차단했다면 '추가 정보'에서 '실행'을 선택하거나, GitHub 릴리스 페이지에서 직접 내려받아 설치하세요.",
+                    "Could not start the installer. If Windows SmartScreen or security software blocked it, choose 'More info' then 'Run anyway', or download it from the GitHub release page and install it manually.") +
+                " (" + ex.Message + ")", ex);
+        }
 
         ExitApplication();
     }
