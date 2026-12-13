@@ -177,24 +177,24 @@ public sealed class GitHubUpdateService
         GitHubReleaseInfo release,
         CancellationToken cancellationToken = default)
     {
+        if (!IsValidSha256(release.Sha256))
+        {
+            throw new InvalidDataException(Loc.T("릴리스에 유효한 SHA-256 검증 정보가 없습니다. 설치를 중단했습니다.", "The release has no valid SHA-256 information. Installation stopped."));
+        }
+
         // The installer is verified here and then started with administrator rights, so it is downloaded into
         // a folder only SYSTEM and Administrators can write, not the user's %TEMP%: unelevated code in the same
         // account could otherwise replace it (or, for the zip asset, what is unpacked) after the hash check.
         SecureStaging.DeleteStale(UpdateStagingPrefix, keep: string.Empty);
         var updateDirectory = SecureStaging.CreateDirectory(UpdateStagingPrefix);
 
-        var assetPath = Path.Combine(updateDirectory, release.AssetName);
+        var assetPath = Path.Combine(updateDirectory, Path.GetFileName(release.AssetName));
         using (var response = await HttpClient.GetAsync(release.AssetDownloadUrl, cancellationToken))
         {
             response.EnsureSuccessStatusCode();
             await using var downloadStream = await response.Content.ReadAsStreamAsync(cancellationToken);
             await using var fileStream = File.Create(assetPath);
             await downloadStream.CopyToAsync(fileStream, cancellationToken);
-        }
-
-        if (!IsValidSha256(release.Sha256))
-        {
-            throw new InvalidDataException(Loc.T("릴리스에 유효한 SHA-256 검증 정보가 없습니다. 설치를 중단했습니다.", "The release has no valid SHA-256 information. Installation stopped."));
         }
 
         await using (var assetStream = File.OpenRead(assetPath))
@@ -294,17 +294,23 @@ public sealed class GitHubUpdateService
         return zipAsset;
     }
 
-    private static string NormalizeSha256(string digest)
+    internal static string NormalizeSha256(string digest)
     {
         const string prefix = "sha256:";
+        if (digest == null)
+        {
+            return string.Empty;
+        }
+
+        digest = digest.Trim();
         return digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-            ? digest[prefix.Length..]
+            ? digest[prefix.Length..].Trim()
             : string.Empty;
     }
 
-    private static bool IsValidSha256(string value)
+    internal static bool IsValidSha256(string value)
     {
-        return value.Length == 64 && value.All(Uri.IsHexDigit);
+        return value != null && value.Length == 64 && value.All(Uri.IsHexDigit);
     }
 
     private static string GetString(JsonElement element, string propertyName)

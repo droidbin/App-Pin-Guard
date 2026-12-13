@@ -46,5 +46,14 @@ internal static class FileFingerprint
         {
             return (0, string.Empty);
         }
+        catch (ArgumentException)
+        {
+            // Empty, null-like or malformed path.
+            return (0, string.Empty);
+        }
+        catch (NotSupportedException)
+        {
+            return (0, string.Empty);
+        }
     }
 }
