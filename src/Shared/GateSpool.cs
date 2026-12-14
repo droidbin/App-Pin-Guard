@@ -204,6 +204,8 @@ internal sealed class GateResponse
     internal int RetryAfterSeconds;
     // The app the request resolved to; lets Gate name its single PIN prompt per app.
     internal string AppId = string.Empty;
+    // Set with a prompt answer: the Gate cannot read ui.json itself.
+    internal bool RandomKeypad;
 
     internal static GateResponse Unavailable(string nonce)
     {
@@ -217,6 +219,7 @@ internal sealed class GateResponse
         text.Append("nonce=").Append(Nonce).Append('\n');
         text.Append("result=").Append(Result).Append('\n');
         if (!string.IsNullOrEmpty(AppId)) text.Append("app=").Append(AppId).Append('\n');
+        if (RandomKeypad) text.Append("keypad=random\n");
         if (Result == GateSpool.ResultRateLimited)
             text.Append("retryAfter=").Append(RetryAfterSeconds.ToString(CultureInfo.InvariantCulture)).Append('\n');
         return text.ToString();
@@ -230,6 +233,8 @@ internal sealed class GateResponse
         string nonce, result, retry, app;
         if (!fields.TryGetValue("nonce", out nonce) || !fields.TryGetValue("result", out result)) return null;
         var response = new GateResponse { Nonce = nonce, Result = result };
+        string keypad;
+        response.RandomKeypad = fields.TryGetValue("keypad", out keypad) && keypad == "random";
         Guid parsedApp;
         if (fields.TryGetValue("app", out app) && Guid.TryParse(app, out parsedApp)) response.AppId = app;
         if (fields.TryGetValue("retryAfter", out retry))

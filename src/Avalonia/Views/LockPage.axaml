@@ -3,6 +3,9 @@
              xmlns:l="using:WindowsAppProtector.Localization"
              xmlns:controls="using:WindowsAppProtector.Controls"
              x:Class="WindowsAppProtector.Views.LockPage">
+    <!-- 키패드를 켠 낮은 창에서는 스크롤 -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
     <Grid HorizontalAlignment="Stretch"
           VerticalAlignment="Stretch"
           Margin="{StaticResource WindowPadding}">
@@ -107,4 +110,5 @@
             </Grid>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </UserControl>

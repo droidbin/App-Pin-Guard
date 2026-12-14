@@ -45,6 +45,11 @@ public partial class LockPage : UserControl
 
     public event Action? UnlockCompleted;
 
+    public bool RandomizePinPad
+    {
+        set => PinInputControl.RandomizePinPad = value;
+    }
+
     public bool IsLockedOut => _pinLockoutUntil > DateTimeOffset.Now;
 
     public void PrepareForPrompt(string? subtitle = null)
@@ -61,6 +66,7 @@ public partial class LockPage : UserControl
 
         PinInputControl.IsEnabled = true;
         PinInputControl.Pin = string.Empty;
+        PinInputControl.ShuffleKeypad();
 
         if (IsLockedOut)
         {
@@ -235,6 +241,7 @@ public partial class LockPage : UserControl
         }
 
         PinInputControl.Pin = string.Empty;
+        PinInputControl.ShuffleKeypad();
         UpdateSubmitState();
         PinInputControl.Shake();
         PinInputControl.FocusInput();

@@ -234,6 +234,7 @@ internal sealed class GateSpoolServer : IDisposable
         try
         {
             var response = new GateResponse { Nonce = nonce, Result = result, RetryAfterSeconds = retryAfter, AppId = appId ?? string.Empty };
+            if (result == GateSpool.ResultPrompt) response.RandomKeypad = PolicyStore.RandomizePinPad();
             using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 byte[] bytes = Utf8.GetBytes(response.Serialize());

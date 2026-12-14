@@ -884,7 +884,10 @@ public partial class MainWindow : Window
 
         var generation = _authenticationGeneration;
         _isAuthenticating = true;
-        var dialog = new ChangePinWindow(ViewModel.VerifyAppPin, ViewModel.SetAppPinAsync);
+        var dialog = new ChangePinWindow(ViewModel.VerifyAppPin, ViewModel.SetAppPinAsync)
+        {
+            RandomizePinPad = ViewModel.RandomizePinPad,
+        };
         _activeChangePinWindow = dialog;
         try
         {
@@ -918,6 +921,7 @@ public partial class MainWindow : Window
         LockPageView.Opacity = 1;
         LockPageView.IsVisible = true;
         LockNowButton.IsVisible = false;
+        LockPageView.RandomizePinPad = ViewModel.RandomizePinPad;
         LockPageView.PrepareForPrompt(subtitle);
     }
 

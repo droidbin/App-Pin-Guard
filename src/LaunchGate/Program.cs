@@ -87,7 +87,7 @@ internal static class Gate
                 string promptId = string.IsNullOrEmpty(response.AppId) ? "unknown" : response.AppId;
                 GateResponse submitResponse;
                 Exception submitError;
-                PromptOutcome outcome = RunPrompt(path, null, new[] { promptId }, false,
+                PromptOutcome outcome = RunPrompt(path, null, new[] { promptId }, false, response.RandomKeypad,
                     delegate(string pin) { return HandleLaunchSubmit(path, launchArgs, promptId, pin); },
                     out submitResponse, out submitError);
 
@@ -195,7 +195,7 @@ internal static class Gate
                 IList<string> promptAppIds = groupIds == null ? (IList<string>)new[] { appId } : groupIds;
                 GateResponse submitResponse;
                 Exception submitError;
-                PromptOutcome outcome = RunPrompt(path, groupNames, promptAppIds, true,
+                PromptOutcome outcome = RunPrompt(path, groupNames, promptAppIds, true, response.RandomKeypad,
                     delegate(string pin) { return HandleUnlockSubmit(appId, path, groupIds, promptAppIds, pin); },
                     out submitResponse, out submitError);
 
@@ -342,7 +342,8 @@ internal static class Gate
     // Acquires Local\WAP.Prompt.<AppId> for every app this prompt covers (sorted to avoid deadlocks).
     // If any app already has a prompt in this session, brings that prompt to front and returns Busy.
     private static PromptOutcome RunPrompt(string appPath, IList<string> groupNames, IList<string> appIds,
-        bool treatAbsentAsUnlocked, Func<string, SubmitResult> onSubmit, out GateResponse response, out Exception error)
+        bool treatAbsentAsUnlocked, bool randomKeypad, Func<string, SubmitResult> onSubmit,
+        out GateResponse response, out Exception error)
     {
         response = null;
         error = null;
@@ -367,7 +368,7 @@ internal static class Gate
                 }
                 held.Add(mutex);
             }
-            return ShowPrompt(appPath, groupNames, sortedIds, treatAbsentAsUnlocked, onSubmit, out response, out error);
+            return ShowPrompt(appPath, groupNames, sortedIds, treatAbsentAsUnlocked, randomKeypad, onSubmit, out response, out error);
         }
         finally
         {
@@ -381,7 +382,8 @@ internal static class Gate
     }
 
     private static PromptOutcome ShowPrompt(string appPath, IList<string> groupNames, IList<string> appIds,
-        bool treatAbsentAsUnlocked, Func<string, SubmitResult> onSubmit, out GateResponse response, out Exception error)
+        bool treatAbsentAsUnlocked, bool randomKeypad, Func<string, SubmitResult> onSubmit,
+        out GateResponse response, out Exception error)
     {
         response = null;
         error = null;
@@ -394,7 +396,7 @@ internal static class Gate
 
         bool submitting = false;
 
-        using (var form = new GateForm(appPath, groupNames))
+        using (var form = new GateForm(appPath, groupNames, randomKeypad))
         using (var watcher = new System.Windows.Forms.Timer { Interval = 500 })
         {
             // Closes the prompt by itself when the app(s) were unlocked some other way ("unlock all", another

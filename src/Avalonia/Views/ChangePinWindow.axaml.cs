@@ -156,9 +156,16 @@ public partial class ChangePinWindow : Window
         }
 
         CurrentPinInput.Pin = string.Empty;
+        CurrentPinInput.ShuffleKeypad();
         UpdateVerifyButtonState();
         CurrentPinInput.Shake();
         CurrentPinInput.FocusInput();
+    }
+
+    // Only the current PIN is checked here; the new one is typed.
+    public bool RandomizePinPad
+    {
+        set => CurrentPinInput.RandomizePinPad = value;
     }
 
     private void OnLockoutTimerTick(object? sender, EventArgs e)

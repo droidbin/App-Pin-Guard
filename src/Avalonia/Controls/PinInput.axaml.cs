@@ -4,6 +4,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using WindowsAppProtector.Localization;
 using WindowsAppProtector.Platform;
 
 namespace WindowsAppProtector.Controls;
@@ -23,6 +24,9 @@ public partial class PinInput : UserControl
         AvaloniaProperty.Register<PinInput, string?>(
             nameof(ErrorText),
             defaultValue: null);
+
+    public static readonly StyledProperty<bool> RandomizePinPadProperty =
+        AvaloniaProperty.Register<PinInput, bool>(nameof(RandomizePinPad));
 
     private readonly Border[] _slots;
     private readonly TextBlock[] _glyphs;
@@ -62,6 +66,55 @@ public partial class PinInput : UserControl
     {
         get => GetValue(ErrorTextProperty);
         set => SetValue(ErrorTextProperty, value);
+    }
+
+    /// <summary>Shows an on-screen keypad with the digits in a random order. Typing keeps working.</summary>
+    public bool RandomizePinPad
+    {
+        get => GetValue(RandomizePinPadProperty);
+        set => SetValue(RandomizePinPadProperty, value);
+    }
+
+    /// <summary>Puts the keypad digits in a new order; call it for every new attempt.</summary>
+    public void ShuffleKeypad()
+    {
+        Keypad.Children.Clear();
+        Keypad.IsVisible = RandomizePinPad;
+        if (!RandomizePinPad) return;
+
+        var digits = PinPad.Shuffled();
+        for (var i = 0; i < digits.Length; i++)
+        {
+            // Rows of three: the tenth digit sits in the middle of the last row.
+            if (i == 9) Keypad.Children.Add(new Panel());
+            var digit = digits[i].ToString();
+            Keypad.Children.Add(CreateKey(digit, digit, () => Pin += digit));
+        }
+
+        Keypad.Children.Add(CreateKey("\u232B", Loc.T("지우기", "Erase"),
+            () => Pin = Pin.Length > 0 ? Pin[..^1] : Pin));
+    }
+
+    private Button CreateKey(string text, string automationName, Action press)
+    {
+        var key = new Button
+        {
+            Content = text,
+            // Focus stays in the PIN box, so Enter still submits.
+            Focusable = false,
+            Height = 40,
+            Margin = new Thickness(4),
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
+        };
+        Avalonia.Automation.AutomationProperties.SetName(key, automationName);
+        key.Click += (_, _) =>
+        {
+            press();
+            FocusInput();
+        };
+        return key;
     }
 
     public void Clear()
@@ -146,6 +199,10 @@ public partial class PinInput : UserControl
 
             UpdateVisualSlots();
             PinChanged?.Invoke(this, normalized);
+        }
+        else if (change.Property == RandomizePinPadProperty)
+        {
+            ShuffleKeypad();
         }
         else if (change.Property == ErrorTextProperty)
         {

@@ -189,7 +189,7 @@ internal sealed class HotkeyEntry
     [DataMember] public string Text { get; set; }
 }
 
-// UI-only settings (ui.json). The service never reads this file.
+// UI settings (ui.json). The service reads only RandomizePinPad, to pass it on to the Gate.
 [DataContract]
 internal sealed class UiSettings
 {
@@ -211,6 +211,7 @@ internal sealed class UiSettings
         UnlockMinutes = 10;
         UnlockUntil = string.Empty;
         GlobalHotkeys = new List<HotkeyEntry>();
+        RandomizePinPad = false;
     }
 
     [DataMember] public int SchemaVersion { get; set; }
@@ -224,4 +225,6 @@ internal sealed class UiSettings
     [DataMember] public int UnlockMinutes { get; set; }
     [DataMember] public string UnlockUntil { get; set; }
     [DataMember] public List<HotkeyEntry> GlobalHotkeys { get; set; }
+    // Show an on-screen keypad with the digits in a new order at every PIN prompt.
+    [DataMember] public bool RandomizePinPad { get; set; }
 }

@@ -292,6 +292,15 @@ internal static class PolicyStore
 
     // ---- ui.json -----------------------------------------------------------------------------------
 
+    // False when ui.json cannot be used: the prompt then looks as it does by default.
+    internal static bool RandomizePinPad()
+    {
+        try { return LoadUi().RandomizePinPad; }
+        catch (InvalidDataException) { return false; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
     internal static UiSettings LoadUi()
     {
         var ui = Read<UiSettings>(WapPaths.UiSettingsFile);

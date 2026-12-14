@@ -44,6 +44,17 @@
                         </controls:SettingsCard.ActionContent>
                     </controls:SettingsCard>
 
+                    <controls:SettingsCard Header="{l:Tr '무작위 PIN 키패드', 'Randomized PIN keypad'}"
+                                           Description="{l:Tr 'PIN을 물을 때마다 숫자 배열이 바뀌는 화면 키패드를 보여줍니다. 키보드 입력도 그대로 됩니다.', 'Shows an on-screen keypad with the digits in a new order at every PIN prompt. Typing still works.'}"
+                                           CardMessage="{Binding RandomizePinPadError}"
+                                           IsCardMessageError="True">
+                        <controls:SettingsCard.ActionContent>
+                            <ToggleSwitch Classes="SettingToggleSwitch"
+                                          IsChecked="{Binding RandomizePinPad, Mode=TwoWay}"
+                                          AutomationProperties.Name="{l:Tr '무작위 PIN 키패드', 'Randomized PIN keypad'}" />
+                        </controls:SettingsCard.ActionContent>
+                    </controls:SettingsCard>
+
                     <controls:SettingsCard Header="{l:Tr '자리를 비우면 자동 잠금', 'Lock automatically when away'}"
                                            Description="{l:Tr '지정한 시간 동안 입력이 없으면 보호 중인 앱을 자동으로 다시 잠급니다.', 'Locks protected apps again after this much time without input.'}"
                                            CardMessage="{Binding IdleLockError}"
