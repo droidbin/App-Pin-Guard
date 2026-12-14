@@ -42,12 +42,16 @@ internal sealed class GateForm : Form
     private readonly System.Collections.Generic.List<string> _groupNames = new System.Collections.Generic.List<string>();
     private readonly int _groupExtra;
 
-    internal GateForm(string appPath) : this(appPath, null)
-    {
-    }
+    private const int KeyWidth = 120;
+    private const int KeyHeight = 36;
+    private const int KeyColumnGap = 12;
+    private const int KeyRowGap = 8;
+    // Height the four keypad rows add, with the gap above them.
+    private const int KeypadExtra = 4 * KeyHeight + 3 * KeyRowGap + 12;
 
     // groupNames: the apps one PIN will open together (two or more); null or fewer shows the plain single-app prompt.
-    internal GateForm(string appPath, System.Collections.Generic.IList<string> groupNames)
+    // randomKeypad adds on-screen digit keys in a new order for this prompt; typing keeps working.
+    internal GateForm(string appPath, System.Collections.Generic.IList<string> groupNames, bool randomKeypad)
     {
         _theme = GateTheme.Current();
         _appName = ResolveAppName(appPath);
@@ -74,7 +78,8 @@ internal sealed class GateForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         AutoScaleMode = AutoScaleMode.None;
-        ClientSize = new Size(FormWidth, FormHeight + _groupExtra);
+        int keypadExtra = randomKeypad ? KeypadExtra : 0;
+        ClientSize = new Size(FormWidth, FormHeight + _groupExtra + keypadExtra);
         BackColor = _theme.Canvas;
         ForeColor = _theme.Ink;
         DoubleBuffered = true;
@@ -88,23 +93,67 @@ internal sealed class GateForm : Form
         _cancelButton.Text = UiLanguage.T("취소", "Cancel");
         _cancelButton.AccessibleName = UiLanguage.T("취소", "Cancel");
         _cancelButton.DialogResult = DialogResult.Cancel;
-        _cancelButton.Bounds = new Rectangle(208, 192 + _groupExtra, 96, 40);
+        _cancelButton.Bounds = new Rectangle(208, 192 + _groupExtra + keypadExtra, 96, 40);
         _cancelButton.TabIndex = 2;
 
         _openButton = new GateButton(_theme, _buttonFont, isPrimary: true, cornerRadius: ControlCornerRadius);
         _openButton.Text = UiLanguage.T("열기", "Open");
         _openButton.AccessibleName = UiLanguage.T("열기", "Open");
         _openButton.Click += OnOpenButtonClick;
-        _openButton.Bounds = new Rectangle(316, 192 + _groupExtra, 96, 40);
+        _openButton.Bounds = new Rectangle(316, 192 + _groupExtra + keypadExtra, 96, 40);
         _openButton.TabIndex = 1;
 
         Controls.Add(_pinPanel);
         Controls.Add(_openButton);
         Controls.Add(_cancelButton);
 
+        if (randomKeypad) AddKeypad(164 + _groupExtra);
+
         AcceptButton = _openButton;
         CancelButton = _cancelButton;
         ActiveControl = _pinPanel.PinTextBox;
+    }
+
+    // Rows of three: nine digits, then the tenth and the erase key.
+    private void AddKeypad(int top)
+    {
+        int[] digits = PinPad.Shuffled();
+        for (int i = 0; i < digits.Length; i++)
+        {
+            string digit = digits[i].ToString(System.Globalization.CultureInfo.InvariantCulture);
+            AddKey(digit, digit, i < 9 ? i : 10, top, delegate { TypeDigit(digit); });
+        }
+        AddKey("\u232B", UiLanguage.T("지우기", "Erase"), 11, top, delegate { EraseDigit(); });
+    }
+
+    private void AddKey(string text, string accessibleName, int cell, int top, EventHandler click)
+    {
+        var key = new GateButton(_theme, _buttonFont, isPrimary: false, cornerRadius: ControlCornerRadius);
+        // Clicking a key must leave the focus in the PIN box, so Enter still opens the app.
+        key.KeepFocusElsewhere();
+        key.Text = text;
+        key.AccessibleName = accessibleName;
+        key.Bounds = new Rectangle(28 + cell % 3 * (KeyWidth + KeyColumnGap),
+            top + cell / 3 * (KeyHeight + KeyRowGap), KeyWidth, KeyHeight);
+        key.Click += click;
+        Controls.Add(key);
+    }
+
+    private void TypeDigit(string digit)
+    {
+        TextBox box = _pinPanel.PinTextBox;
+        if (box.TextLength - box.SelectionLength < box.MaxLength) box.SelectedText = digit;
+    }
+
+    private void EraseDigit()
+    {
+        TextBox box = _pinPanel.PinTextBox;
+        if (box.SelectionLength == 0)
+        {
+            if (box.SelectionStart == 0) return;
+            box.Select(box.SelectionStart - 1, 1);
+        }
+        box.SelectedText = string.Empty;
     }
 
     internal string PinText
@@ -115,9 +164,7 @@ internal sealed class GateForm : Form
     internal void SetSubmitting(bool submitting)
     {
         _submitting = submitting;
-        _pinPanel.Enabled = !submitting;
-        _openButton.Enabled = !submitting;
-        _cancelButton.Enabled = !submitting;
+        foreach (Control control in Controls) control.Enabled = !submitting;
         UseWaitCursor = submitting;
     }
 
@@ -545,6 +592,12 @@ internal sealed class GateForm : Form
             TabStop = true;
             Cursor = Cursors.Hand;
             BackColor = theme.Canvas;
+        }
+
+        internal void KeepFocusElsewhere()
+        {
+            SetStyle(ControlStyles.Selectable, false);
+            TabStop = false;
         }
 
         protected override void OnMouseEnter(EventArgs e)

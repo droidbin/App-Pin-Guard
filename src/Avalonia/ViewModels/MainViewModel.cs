@@ -266,6 +266,8 @@ public class MainViewModel : ObservableObject
         }
     }
 
+    public bool RandomizePinPad => ui.RandomizePinPad;
+
     public bool StartWithWindows
     {
         get => ui.StartWithWindows;
@@ -422,6 +424,7 @@ public class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CloseToBackground));
         OnPropertyChanged(nameof(CloseAppsOnLock));
         OnPropertyChanged(nameof(StartWithWindows));
+        OnPropertyChanged(nameof(RandomizePinPad));
         OnPropertyChanged(nameof(IdleLockMinutes));
         OnPropertyChanged(nameof(HasAppPin));
         OnPropertyChanged(nameof(EnableLaunchGate));
@@ -484,6 +487,28 @@ public class MainViewModel : ObservableObject
             ReportStatus(Loc.T($"설정을 저장할 수 없습니다: {ex.Message}", $"Could not save the setting: {ex.Message}"),
                 NotificationSeverity.Error);
         }
+    }
+
+    // Saved right away: the service reads ui.json again for the next PIN prompt of the Gate.
+    public async Task<bool> SetRandomizePinPadAsync(bool value)
+    {
+        var previous = ui.RandomizePinPad;
+        ui.RandomizePinPad = value;
+        try
+        {
+            await uiStore.SaveAsync(ui);
+        }
+        catch (Exception ex)
+        {
+            ui.RandomizePinPad = previous;
+            App.WriteCrashLog(ex);
+            ReportStatus(Loc.T($"설정을 저장할 수 없습니다: {ex.Message}", $"Could not save the setting: {ex.Message}"),
+                NotificationSeverity.Error);
+            return false;
+        }
+
+        OnPropertyChanged(nameof(RandomizePinPad));
+        return true;
     }
 
     public async Task RestartServiceAsync()

@@ -48,6 +48,13 @@
                      AutomationProperties.Name="{l:Tr 'PIN 입력', 'Enter PIN'}" />
         </Grid>
 
+        <!-- 무작위 키패드 (설정에서 켠 경우만) -->
+        <UniformGrid x:Name="Keypad"
+                     Columns="3"
+                     Width="240"
+                     HorizontalAlignment="Center"
+                     IsVisible="False" />
+
         <TextBlock x:Name="ErrorTextBlock"
                    Classes="caption"
                    Foreground="{DynamicResource DangerBrush}"

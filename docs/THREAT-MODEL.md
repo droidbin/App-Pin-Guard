@@ -31,6 +31,7 @@
 - 제거(`Uninstall.bat`)는 PIN 확인 뒤에만 진행합니다. 직접 입력만 받고, 실패 지연과 잠금 횟수를 `Runtime\attempts\uninstall.json`에 저장합니다.
 - 서비스 DACL에서 Administrators의 중지·일시 중지·구성 변경·삭제를 제외합니다(`WRITE_DAC`은 남아 있어 되돌릴 수 있습니다).
 - `policy.json`, `secrets.json`은 삭제·손상 시 `.bak`에서 복구합니다.
+- (선택) 무작위 PIN 키패드는 클릭 위치를 어깨너머로 보고 PIN을 짐작하기 어렵게 합니다. 화면 녹화와 키 입력 기록은 막지 않습니다. 게이트는 `ui.json`을 읽을 수 없어 서비스가 PIN 요청 응답에 이 설정만 담아 전달합니다.
 
 ## 방어하지 않는 것
 

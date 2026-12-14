@@ -10,7 +10,14 @@ if errorlevel 1 (
 rem Nothing is touched until the installed program has verified the PIN.
 set "WAP_SERVICE=%ProgramFiles%\Windows App Protector\WindowsAppProtector.Service.exe"
 if exist "%WAP_SERVICE%" goto verify
-if not exist "%ProgramData%\Windows App Protector\secrets.json" goto remove
+set "WAP_SECRETS=%ProgramData%\Windows App Protector\secrets.json"
+rem A deleted PIN file whose copy is left still means a PIN is set: put it back for the repaired program.
+if not exist "%WAP_SECRETS%" if exist "%WAP_SECRETS%.bak" (
+  copy "%WAP_SECRETS%.bak" "%WAP_SECRETS%" >nul
+  goto missing
+)
+if not exist "%WAP_SECRETS%" goto remove
+:missing
 echo The installed program is missing, so the PIN cannot be checked.
 echo Run Setup.exe again to repair the installation, then uninstall.
 pause

@@ -67,6 +67,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private bool _enableLaunchGate;
     private bool _startWithWindows;
     private bool _closeToBackground;
+    private bool _randomizePinPad;
     private bool _isStableChannel = true;
 
     private string _pinMessage = string.Empty;
@@ -76,6 +77,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
     private string _startWithWindowsError = string.Empty;
     private string _closeToBackgroundError = string.Empty;
     private string _updateChannelError = string.Empty;
+    private string _randomizePinPadError = string.Empty;
 
     private bool _isCheckingForUpdates;
     private bool _isInstallingUpdate;
@@ -407,6 +409,24 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _launchGateError, value);
     }
 
+    public bool RandomizePinPad
+    {
+        get => _randomizePinPad;
+        set
+        {
+            if (SetProperty(ref _randomizePinPad, value) && !_isSynchronizing)
+            {
+                _ = ApplyRandomizePinPadAsync(value);
+            }
+        }
+    }
+
+    public string RandomizePinPadError
+    {
+        get => _randomizePinPadError;
+        private set => SetProperty(ref _randomizePinPadError, value);
+    }
+
     public bool StartWithWindows
     {
         get => _startWithWindows;
@@ -572,6 +592,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             SetProperty(ref _enableLaunchGate, _mainViewModel.EnableLaunchGate, nameof(EnableLaunchGate));
             SetProperty(ref _startWithWindows, _mainViewModel.StartWithWindows, nameof(StartWithWindows));
             SetProperty(ref _closeToBackground, _mainViewModel.CloseToBackground, nameof(CloseToBackground));
+            SetProperty(ref _randomizePinPad, _mainViewModel.RandomizePinPad, nameof(RandomizePinPad));
 
             var isStable = !string.Equals(
                 _mainViewModel.UpdateChannel,
@@ -749,6 +770,24 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             setError: message => LaunchGateError = message);
     }
 
+    private async Task ApplyRandomizePinPadAsync(bool randomizePinPad)
+    {
+        RandomizePinPadError = string.Empty;
+        await _saveLock.WaitAsync();
+        try
+        {
+            if (!await _mainViewModel.SetRandomizePinPadAsync(randomizePinPad))
+            {
+                RandomizePinPadError = _mainViewModel.StatusText;
+                SyncFromMainViewModel();
+            }
+        }
+        finally
+        {
+            _saveLock.Release();
+        }
+    }
+
     private Task ApplyStartWithWindowsAsync(bool startWithWindows)
     {
         StartWithWindowsError = string.Empty;
@@ -831,6 +870,7 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
             or nameof(MainViewModel.EnableLaunchGate)
             or nameof(MainViewModel.StartWithWindows)
             or nameof(MainViewModel.CloseToBackground)
+            or nameof(MainViewModel.RandomizePinPad)
             or nameof(MainViewModel.UpdateChannel))
         {
             SyncFromMainViewModel();
