@@ -43,7 +43,15 @@ internal static class PolicyStore
                 using (var memory = new MemoryStream(bytes, start, bytes.Length - start))
                 {
                     var serializer = new DataContractJsonSerializer(typeof(T));
-                    var value = serializer.ReadObject(memory) as T;
+                    T value;
+                    try { value = serializer.ReadObject(memory) as T; }
+                    catch (Exception ex)
+                    {
+                        // Bytes that are not JSON at all (a file of zeros after a power loss) raise an XmlException.
+                        // Matched by name: the C# 5 components that share this file do not reference System.Xml.
+                        if (ex.GetType().FullName != "System.Xml.XmlException") throw;
+                        throw new InvalidDataException("Cannot parse " + Path.GetFileName(path) + ": " + ex.Message, ex);
+                    }
                     if (value == null) throw new InvalidDataException("File has no content: " + path);
                     return value;
                 }
