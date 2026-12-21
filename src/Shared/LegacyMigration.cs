@@ -11,11 +11,11 @@ internal static class LegacyMigration
     // Returns true when a migration was performed by this call.
     internal static bool Run()
     {
-        if (!File.Exists(WapPaths.LegacyConfigFile) || File.Exists(WapPaths.PolicyFile)) return false;
+        if (!IsDue(WapPaths.LegacyConfigFile, WapPaths.PolicyFile)) return false;
         using (WapSecurity.AcquirePolicyLock(10000))
         {
             // Re-check inside the lock: the other component may have finished while this one waited.
-            if (!File.Exists(WapPaths.LegacyConfigFile) || File.Exists(WapPaths.PolicyFile)) return false;
+            if (!IsDue(WapPaths.LegacyConfigFile, WapPaths.PolicyFile)) return false;
 
             LegacyConfig config = ReadLegacyConfig(WapPaths.LegacyConfigFile);
             if (config == null) return false;
@@ -99,6 +99,13 @@ internal static class LegacyMigration
         }
     }
 
+    internal static bool IsDue(string legacyFile, string policyFile)
+    {
+        // A backup of policy.json means the migration has already happened: the service restores it, and a
+        // leftover config.json must not overwrite the newer policy and PIN.
+        return File.Exists(legacyFile) && !File.Exists(policyFile) && !File.Exists(policyFile + PolicyStore.BackupSuffix);
+    }
+
     // Removes the profile copies of the PIN data. Only the UI calls this: the service never touches a user profile.
     internal static void CleanUserProfile()
     {
@@ -128,7 +135,7 @@ internal static class LegacyMigration
     }
 
     // config.json stores GlobalHotkeys as a plain JSON object, which needs the simple dictionary format.
-    private static LegacyConfig ReadLegacyConfig(string path)
+    internal static LegacyConfig ReadLegacyConfig(string path)
     {
         byte[] bytes = File.ReadAllBytes(path);
         int start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
@@ -144,6 +151,12 @@ internal static class LegacyMigration
         }
         catch (SerializationException ex)
         {
+            throw new InvalidDataException("Cannot parse config.json: " + ex.Message, ex);
+        }
+        catch (Exception ex)
+        {
+            // Zero-filled and similar bytes raise an XmlException; matched by name, as in PolicyStore.Read.
+            if (ex.GetType().FullName != "System.Xml.XmlException") throw;
             throw new InvalidDataException("Cannot parse config.json: " + ex.Message, ex);
         }
     }
@@ -168,7 +181,7 @@ internal static class LegacyMigration
     // service's DataContract model. The hotkey object is read through a custom shape below.
 
     [DataContract]
-    private sealed class LegacyConfig
+    internal sealed class LegacyConfig
     {
         [DataMember] public bool CloseToBackground { get; set; }
         [DataMember] public bool CloseAppsOnLock { get; set; }
@@ -194,7 +207,7 @@ internal static class LegacyMigration
     }
 
     [DataContract]
-    private sealed class LegacyApp
+    internal sealed class LegacyApp
     {
         [DataMember] public string Name { get; set; }
         [DataMember] public string Path { get; set; }

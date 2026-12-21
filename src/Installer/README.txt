@@ -1,5 +1,5 @@
 App PIN Guard
-Version: 2.0.0
+Version: 2.1.0
 
 Install:
 1. Extract this zip file.
@@ -16,4 +16,4 @@ Notes:
 - .NET and Avalonia runtimes are included. No separate runtime installation or internet connection is required for setup.
 - Setup.exe must be run with administrator permission because the app installs a Windows Service and app launch blocking rules.
 - Keep Setup.exe and Uninstall.bat together when sharing this package.
-- Automatic updates use the latest GitHub Release from droidbin/windows-app-protector.
+- Automatic updates use the latest GitHub Release from droidbin/App-Pin-Guard.
