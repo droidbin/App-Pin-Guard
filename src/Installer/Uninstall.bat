@@ -30,6 +30,8 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+rem Unlock everything first, so that the window agent shows hidden windows again before it exits.
+"%WAP_SERVICE%" --uninstall-prepare >nul 2>&1
 
 :remove
 sc sdset WindowsAppProtectorService "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)" >nul 2>&1
@@ -37,6 +39,8 @@ sc stop WindowsAppProtectorService >nul 2>&1
 sc delete WindowsAppProtectorService >nul 2>&1
 taskkill /IM WindowsAppProtector.WinUI.exe /F >nul 2>&1
 taskkill /IM WindowsAppProtector.Service.exe /F >nul 2>&1
+taskkill /IM WindowsAppProtector.WindowAgent.exe /F >nul 2>&1
+timeout /t 1 /nobreak >nul 2>&1
 schtasks /Delete /TN "Windows App Protector" /F >nul 2>&1
 reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "Windows App Protector" /f >nul 2>&1
 
@@ -45,6 +49,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "$root='HKLM:\SOFTWARE\Mi
 rmdir /s /q "%ProgramData%\Windows App Protector" >nul 2>&1
 rmdir /s /q "%AppData%\WindowsAppProtector.WinUI" >nul 2>&1
 rmdir /s /q "%AppData%\WindowsAppProtector" >nul 2>&1
+rmdir /s /q "%LocalAppData%\WindowsAppProtector.WinUI" >nul 2>&1
 del "%PUBLIC%\Desktop\Windows App Protector.lnk" >nul 2>&1
 del "%ProgramData%\Microsoft\Windows\Start Menu\Programs\Windows App Protector.lnk" >nul 2>&1
 del "%ProgramData%\Microsoft\Windows\Start Menu\Programs\Windows App Protector Uninstall.lnk" >nul 2>&1

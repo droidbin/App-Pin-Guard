@@ -79,7 +79,10 @@ internal static class WapLog
             {
                 string directory = Path.GetDirectoryName(logPath);
                 if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-                Rotate(logPath);
+                // A rotation that cannot be done (a file held or in the way) must not stop the log itself.
+                try { Rotate(logPath); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
                 using (var stream = new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
                 {
                     byte[] bytes = Utf8.GetBytes(line.ToString());

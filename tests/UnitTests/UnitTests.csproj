@@ -26,6 +26,8 @@
     <Compile Include="../../src/Shared/PolicyRules.cs" Link="PolicyRules.cs" />
     <Compile Include="../../src/Shared/PolicyStore.cs" Link="PolicyStore.cs" />
     <Compile Include="../../src/Shared/FileSwap.cs" Link="FileSwap.cs" />
+    <Compile Include="../../src/Shared/WapLog.cs" Link="WapLog.cs" />
+    <Compile Include="../../src/Shared/LegacyMigration.cs" Link="LegacyMigration.cs" />
     <Compile Include="../../src/Shared/GateSpool.cs" Link="GateSpool.cs" />
     <Compile Include="../../src/Shared/EnforcementFile.cs" Link="EnforcementFile.cs" />
     <Compile Include="../../src/Shared/EnforcementSignal.cs" Link="EnforcementSignal.cs" />
