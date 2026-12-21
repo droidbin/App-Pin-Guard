@@ -19,6 +19,7 @@ internal sealed class EnforcementSignal : IDisposable
     private readonly Action<Exception> failed;
     private readonly ManualResetEvent stop = new ManualResetEvent(false);
     private Thread thread;
+    private int disposed;
 
     internal EnforcementSignal(string eventName, Action changed, Action<Exception> failed)
     {
@@ -87,6 +88,8 @@ internal sealed class EnforcementSignal : IDisposable
 
     public void Dispose()
     {
+        // Idempotent: a second call (prompt closed from two paths) must not touch the released stop event.
+        if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         stop.Set();
         // Only release the stop event once the thread has seen it.
         if (thread == null || thread.Join(1000)) stop.Dispose();
