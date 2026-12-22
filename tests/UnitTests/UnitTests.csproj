@@ -31,6 +31,7 @@
     <Compile Include="../../src/Shared/LegacyMigration.cs" Link="LegacyMigration.cs" />
     <Compile Include="../../src/Shared/GateSpool.cs" Link="GateSpool.cs" />
     <Compile Include="../../src/Shared/EnforcementFile.cs" Link="EnforcementFile.cs" />
+    <Compile Include="../../src/Shared/WindowResolver.cs" Link="WindowResolver.cs" />
     <Compile Include="../../src/Shared/EnforcementSignal.cs" Link="EnforcementSignal.cs" />
     <Compile Include="../../src/Avalonia/Localization/Loc.cs" Link="Loc.cs" />
     <Compile Include="../../src/Avalonia/Services/ActivityFormatter.cs" Link="ActivityFormatter.cs" />
