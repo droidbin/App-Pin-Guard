@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
     <PackageReference Include="System.Security.Principal.Windows" Version="5.0.0" />
@@ -33,6 +34,7 @@
     <Compile Include="../../src/Shared/EnforcementSignal.cs" Link="EnforcementSignal.cs" />
     <Compile Include="../../src/Avalonia/Localization/Loc.cs" Link="Loc.cs" />
     <Compile Include="../../src/Avalonia/Services/ActivityFormatter.cs" Link="ActivityFormatter.cs" />
+    <Compile Include="../../src/Avalonia/Services/HotkeyFormatter.cs" Link="HotkeyFormatter.cs" />
     <Compile Include="../../src/Shared/StatusModel.cs" Link="StatusModel.cs" />
     <Compile Include="../../src/Service/UnlockTable.cs" Link="UnlockTable.cs" />
     <Compile Include="../../src/Service/UninstallGuard.cs" Link="UninstallGuard.cs" />
