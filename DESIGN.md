@@ -6,10 +6,10 @@
 
 ## 2. Tokens
 - **Spacing (4px scale):** `4, 8, 12, 16, 20, 24, 32px`
-- **Radius:** `6px` (pill/input), `8px` (button), `12px` (card/callout)
+- **Radius (차기 UI 개편 목표값):** `6px` (pill/input), `8px` (button), `12px` (card/callout)
 - **Popup / Narrow Window (`400px`):** 상단바 `[상태 칩 1개 + 요약 1줄(nowrap, ellipsis, title 툴팁)]`, 탭 라벨·상태 줄 우측 잘림 금지.
 - **App PIN Guard (Avalonia XAML):** `ResourceDictionary` 공용 간격·컬러·반경 키 매핑.
 
 ## 3. Pre-Merge Visual Verification
 - Mirrovia(웹/확장): Playwright `400px` 팝업 + `1280px` 옵션 실화면 캡처 검사.
-- App PIN Guard: `home-pc` 실화면 스모크 캡처 검사.
+- App PIN Guard: `Windows 실기기` 실화면 스모크 캡처 검사.
