@@ -1,6 +1,6 @@
 # Third-party notices
 
-App PIN Guard is released under the [MIT License](LICENSE). The installer also contains the open source components below. The full license texts that ship with those components are in the [`licenses`](licenses) folder.
+App PIN Guard is released under [GPL-3.0-or-later](LICENSE). The installer also contains the open source components below. The full license texts that ship with those components are in the [`licenses`](licenses) folder.
 
 | Component | Version | Copyright | License |
 |---|---|---|---|
@@ -12,7 +12,11 @@ App PIN Guard is released under the [MIT License](LICENSE). The installer also c
 | [SkiaSharp](https://github.com/mono/SkiaSharp) (includes Skia) | 2.88.9 | Xamarin, Inc., Microsoft Corporation and Skia authors | MIT / BSD-3-Clause ([text](licenses/SkiaSharp-HarfBuzzSharp-LICENSE.txt), [notices](licenses/SkiaSharp-HarfBuzzSharp-THIRD-PARTY-NOTICES.txt)) |
 | [HarfBuzzSharp](https://github.com/mono/SkiaSharp) (includes HarfBuzz) | 8.3.1.1 | Microsoft Corporation and HarfBuzz authors | MIT ([notices](licenses/SkiaSharp-HarfBuzzSharp-THIRD-PARTY-NOTICES.txt)) |
 | [ANGLE](https://github.com/google/angle) (Avalonia.Angle.Windows.Natives) | 2.1.25547 | The ANGLE Project Authors | BSD-3-Clause ([text](licenses/ANGLE-LICENSE.txt)) |
-| [Pretendard](https://github.com/orioncactus/pretendard) font | | Kil Hyung-jin | [SIL Open Font License 1.1](https://openfontlicense.org) |
+| [Pretendard](https://github.com/orioncactus/pretendard) font | | Kil Hyung-jin | [SIL Open Font License 1.1](https://openfontlicense.org) (OFL-1.1, not GPL; [text](licenses/Pretendard-LICENSE.txt)) |
+
+## Pretendard font
+
+Pretendard font is licensed separately under the SIL Open Font License 1.1 (OFL-1.1). It is bundled as an independent work (mere aggregation) and is NOT covered by or converted to GPL-3.0-or-later. See [licenses/Pretendard-LICENSE.txt](licenses/Pretendard-LICENSE.txt).
 
 ## MIT License
 

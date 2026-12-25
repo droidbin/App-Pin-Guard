@@ -115,7 +115,7 @@ function New-VersionSource([string]$title) {
         "using System.Reflection;",
         "[assembly: AssemblyTitle(`"$title`")]",
         "[assembly: AssemblyProduct(`"App PIN Guard`")]",
-        "[assembly: AssemblyCopyright(`"Copyright (c) 2026 LEE HYEONGBIN. MIT License.`")]",
+        "[assembly: AssemblyCopyright(`"Copyright (c) 2026 Blofinder Studio (LEE HYEONGBIN). GPL-3.0-or-later.`")]",
         "[assembly: AssemblyVersion(`"$numericVersion`")]",
         "[assembly: AssemblyFileVersion(`"$numericVersion`")]",
         "[assembly: AssemblyInformationalVersion(`"$appVersion`")]"

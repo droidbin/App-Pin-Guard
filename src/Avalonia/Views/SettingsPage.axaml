@@ -368,13 +368,13 @@
                     <controls:SettingsCard Header="{l:Tr '앱 정보', 'About'}"
                                            Description="{Binding DeveloperDisplay}" />
 
-                    <controls:SettingsCard Header="{l:Tr '라이선스 (MIT License)', 'License (MIT License)'}"
-                                           Description="{l:Tr '오픈 소스 MIT 라이선스로 배포됩니다. 설정과 PIN 해시는 로컬에만 저장되며 외부로 전송되지 않습니다.', 'Distributed under the open source MIT license. Settings and PIN hashes stay on this PC and are never sent anywhere.'}">
+                    <controls:SettingsCard Header="{l:Tr '라이선스 (GPL-3.0-or-later)', 'License (GPL-3.0-or-later)'}"
+                                           Description="{l:Tr 'GNU General Public License v3.0 or later로 배포됩니다. 설정과 PIN 해시는 로컬에만 저장되며 외부로 전송되지 않습니다.', 'Distributed under the GNU General Public License v3.0 or later. Settings and PIN hashes stay on this PC and are never sent anywhere.'}">
                         <controls:SettingsCard.ActionContent>
                             <Button Content="{Binding LicenseToggleButtonText}"
                                     MinWidth="104"
                                     Click="OnToggleLicenseClick"
-                                    AutomationProperties.Name="{l:Tr 'MIT 라이선스 전문 보기', 'Show the full MIT license'}" />
+                                    AutomationProperties.Name="{l:Tr 'GPL-3.0-or-later 라이선스 고지 보기', 'Show the GPL-3.0-or-later license notice'}" />
                         </controls:SettingsCard.ActionContent>
 
                         <controls:SettingsCard.FooterContent>
@@ -387,7 +387,7 @@
                                 <ScrollViewer MaxHeight="220"
                                               HorizontalScrollBarVisibility="Disabled"
                                               VerticalScrollBarVisibility="Auto">
-                                    <TextBlock Text="{Binding MitLicenseText}"
+                                    <TextBlock Text="{Binding LicenseText}"
                                                Classes="caption"
                                                TextWrapping="Wrap" />
                                 </ScrollViewer>
