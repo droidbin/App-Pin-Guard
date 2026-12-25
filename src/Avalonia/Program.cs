@@ -50,7 +50,7 @@ internal static class Program
             return 0;
         }
 
-        // One protector per user session. A second launch asks the running instance to show itself.
+        // One App PIN Guard instance per user session. A second launch asks the running instance to show itself.
         using var singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out var createdNew);
         if (!createdNew)
         {

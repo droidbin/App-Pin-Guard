@@ -53,7 +53,7 @@ public static class StartupService
     private static void CreateStartupTask(string executablePath)
     {
         // schtasks /SC ONLOGON defaults stop the task on battery power, kill it after 72 hours,
-        // and run it at below-normal priority. Register from XML so the protector stays resident.
+        // and run it at below-normal priority. Register from XML so App PIN Guard stays resident.
         // schtasks registers this file with administrator rights, so it is written where only SYSTEM and
         // Administrators can change it (not the user's %TEMP%, where the task definition could be swapped).
         var stagingDirectory = SecureStaging.CreateDirectory(StagingPrefix);

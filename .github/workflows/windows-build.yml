@@ -40,7 +40,7 @@ jobs:
           "WindowsAppProtector.zip SHA256: $zipHash"
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-app-protector-build
+          name: app-pin-guard-build
           path: |
             dist/installer/Setup.exe
             dist/WindowsAppProtector.zip

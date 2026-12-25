@@ -38,15 +38,15 @@ internal static class Program
         if (args.Any(arg => string.Equals(arg, "--uninstall-prepare", StringComparison.OrdinalIgnoreCase)))
             return UninstallPrepare.Run();
 
-        ServiceBase.Run(new ProtectorService());
+        ServiceBase.Run(new AppPinGuardService());
         return 0;
     }
 
-    private sealed class ProtectorService : ServiceBase
+    private sealed class AppPinGuardService : ServiceBase
     {
         private readonly ProtectionWorker worker = new ProtectionWorker();
 
-        public ProtectorService()
+        public AppPinGuardService()
         {
             ServiceName = WapPaths.ServiceName;
             CanStop = true;
