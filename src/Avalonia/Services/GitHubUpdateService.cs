@@ -333,7 +333,7 @@ public sealed class GitHubUpdateService
     private static HttpClient CreateHttpClient()
     {
         var client = new HttpClient();
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("WindowsAppProtector", "1.0"));
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("AppPINGuard", "1.0"));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         var token = ReadGitHubToken();
         if (!string.IsNullOrWhiteSpace(token))
