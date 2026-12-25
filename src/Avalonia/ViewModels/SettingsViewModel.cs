@@ -190,26 +190,21 @@ public sealed class SettingsViewModel : ObservableObject, IDisposable
 
     public string LicenseToggleButtonText => IsLicenseExpanded
         ? Loc.T("접기", "Hide")
-        : Loc.T("전문 보기", "Show full text");
+        : Loc.T("고지 보기", "Show notice");
 
-    public string MitLicenseText =>
-        "MIT License\n\n" +
-        "Copyright (c) 2026 LEE HYEONGBIN (Blofinder Studio)\n\n" +
-        "Permission is hereby granted, free of charge, to any person obtaining a copy " +
-        "of this software and associated documentation files (the \"Software\"), to deal " +
-        "in the Software without restriction, including without limitation the rights " +
-        "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell " +
-        "copies of the Software, and to permit persons to whom the Software is " +
-        "furnished to do so, subject to the following conditions:\n\n" +
-        "The above copyright notice and this permission notice shall be included in all " +
-        "copies or substantial portions of the Software.\n\n" +
-        "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR " +
-        "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, " +
-        "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE " +
-        "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER " +
-        "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, " +
-        "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE " +
-        "SOFTWARE.\n\n" +
+    public string LicenseText =>
+        "Copyright (c) 2026 Blofinder Studio (LEE HYEONGBIN)\n\n" +
+        "App PIN Guard is free software: you can redistribute it and/or modify it under " +
+        "the terms of the GNU General Public License as published by the Free Software " +
+        "Foundation, either version 3 of the License, or (at your option) any later " +
+        "version. (SPDX-License-Identifier: GPL-3.0-or-later)\n\n" +
+        "App PIN Guard is distributed in the hope that it will be useful, but WITHOUT ANY " +
+        "WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A " +
+        "PARTICULAR PURPOSE. See the GNU General Public License for more details. The full " +
+        "text is in the LICENSE file in the installation folder and at " +
+        "https://www.gnu.org/licenses/gpl-3.0.html.\n\n" +
+        "Source code: https://github.com/droidbin/App-Pin-Guard\n" +
+        "Commercial / dual-licensing inquiries (including the Microsoft Store edition): hello@blofinder.com\n\n" +
         Loc.T(
             "추가 안내: 개인정보 처리방침(PRIVACY.md) 및 서드파티 고지(THIRD-PARTY-NOTICES.md)는 설치 폴더에서 확인할 수 있습니다.",
             "The privacy policy (PRIVACY.md) and third-party notices (THIRD-PARTY-NOTICES.md) are in the installation folder.");

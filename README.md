@@ -10,7 +10,7 @@ Windows 앱 실행을 PIN으로 잠그는 데스크톱 도구입니다. 보호 �
 - 최신 공개 버전: **2.1.0** ([릴리즈 노트](https://github.com/droidbin/App-Pin-Guard/releases/tag/v2.1.0))
 - Microsoft Store: **2.0.7 출시** · 당분간 무료 · [Microsoft Store에서 받기](https://apps.microsoft.com/detail/9p1jmznh4z06) (제품 ID `9P1JMZNH4Z06`)
 - 이전 이름: Windows App Protector (1.x 안정판, 2.0부터 App PIN Guard로 변경)
-- 라이선스: [MIT](LICENSE) · [코드 서명 정책](CODE_SIGNING_POLICY.md) · [개인정보 처리방침](PRIVACY.md)
+- 라이선스: [GPL-3.0-or-later](LICENSE) · [코드 서명 정책](CODE_SIGNING_POLICY.md) · [개인정보 처리방침](PRIVACY.md)
 
 > **English:** App PIN Guard is an open source Windows desktop tool that locks apps you choose behind a PIN. A Windows service, a per-session window agent and a PIN prompt keep protected apps closed or hidden until the PIN is entered. A Microsoft Store (MSIX) edition, version 2.0.7, is available free for now: [get it from Microsoft Store](https://apps.microsoft.com/detail/9p1jmznh4z06). See the [code signing policy](CODE_SIGNING_POLICY.md) and [privacy policy](PRIVACY.md).
 
@@ -151,7 +151,19 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 
 ## 라이선스
 
-[MIT License](LICENSE). 함께 배포되는 오픈소스 구성 요소는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)에 정리되어 있습니다.
+Copyright (c) 2026 Blofinder Studio (LEE HYEONGBIN)
+
+App PIN Guard is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. (SPDX-License-Identifier: GPL-3.0-or-later)
+
+Commercial / dual-licensing inquiries (including the Microsoft Store edition): hello@blofinder.com
+
+전문은 [LICENSE](LICENSE), 함께 배포되는 오픈소스 구성 요소는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)에 정리되어 있습니다. 이전에 MIT License로 공개한 버전에는 해당 라이선스가 그대로 적용됩니다.
+
+## 기여
+
+External Pull Requests Policy: To preserve sole copyright ownership for dual-licensing (GPL-3.0-or-later and the commercial Microsoft Store edition), this repository does not accept external pull requests or third-party code contributions at this time. Bug reports and feature suggestions via Issues are welcome.
+
+자세한 내용은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요.
 
 ## 제거
 

@@ -516,7 +516,7 @@ internal static class Setup
                 "• PIN 해시와 설정은 이 PC의 로컬 폴더에만 저장되며 개발자나 외부 서버로 전송되지 않습니다.\r\n" +
                 "• 네트워크 통신은 GitHub Releases에서 업데이트를 확인하고 내려받는 용도로만 사용됩니다.\r\n" +
                 "• 현재 배포본은 코드 서명이 없는 오픈 소스 빌드입니다.\r\n\r\n" +
-                "[3. MIT License (무보증 / AS-IS)]\r\n";
+                "[3. GPL-3.0-or-later (GNU General Public License v3.0 or later, 무보증 / AS-IS)]\r\n";
         }
         return
             "[1. System changes]\r\n" +
@@ -528,7 +528,7 @@ internal static class Setup
             "\u2022 Your PIN hash and settings stay in a local folder on this PC and are never sent to the developer or any outside server.\r\n" +
             "\u2022 The network is used only to check for and download updates from GitHub Releases.\r\n" +
             "\u2022 This release is an open-source build without a code signature.\r\n\r\n" +
-            "[3. MIT License (no warranty / AS-IS)]\r\n";
+            "[3. GPL-3.0-or-later (GNU General Public License v3.0 or later, no warranty / AS-IS)]\r\n";
     }
 
     private static bool ConfirmInstall(string installDir)
@@ -574,21 +574,21 @@ internal static class Setup
                 Size = new Size(520, 276),
                 Text =
                     TermsSummary() +
-                    "Copyright (c) 2026 LEE HYEONGBIN (Blofinder Studio)\r\n\r\n" +
-                    "Permission is hereby granted, free of charge, to any person obtaining a copy of this software " +
-                    "and associated documentation files (the \"Software\"), to deal in the Software without restriction, " +
-                    "including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, " +
-                    "and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, " +
-                    "subject to the following conditions:\r\n\r\n" +
-                    "The above copyright notice and this permission notice shall be included in all copies or substantial " +
-                    "portions of the Software.\r\n\r\n" +
-                    "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT " +
-                    "NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT."
+                    "Copyright (c) 2026 Blofinder Studio (LEE HYEONGBIN)\r\n\r\n" +
+                    "App PIN Guard is free software: you can redistribute it and/or modify it under the terms of the GNU " +
+                    "General Public License as published by the Free Software Foundation, either version 3 of the License, " +
+                    "or (at your option) any later version. (SPDX-License-Identifier: GPL-3.0-or-later)\r\n\r\n" +
+                    "App PIN Guard is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even " +
+                    "the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public " +
+                    "License for more details. The full text is in the LICENSE file in the install folder and at " +
+                    "https://www.gnu.org/licenses/gpl-3.0.html.\r\n\r\n" +
+                    "Source code: https://github.com/droidbin/App-Pin-Guard\r\n" +
+                    "Commercial / dual-licensing inquiries (including the Microsoft Store edition): hello@blofinder.com"
             };
 
             var agreeCheck = new CheckBox
             {
-                Text = UiLanguage.T("위 약관 및 MIT 라이선스 내용에 동의합니다.", "I agree to the terms above and the MIT License."),
+                Text = UiLanguage.T("위 약관 및 GPL-3.0-or-later 라이선스 내용에 동의합니다.", "I agree to the terms above and the GPL-3.0-or-later license."),
                 AutoSize = true,
                 Location = new Point(20, 360)
             };
