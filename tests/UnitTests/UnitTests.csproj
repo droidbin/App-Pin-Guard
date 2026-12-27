@@ -25,6 +25,7 @@
     <Compile Include="../../src/Shared/UiLanguage.cs" Link="UiLanguage.cs" />
     <Compile Include="../../src/Shared/PolicyModel.cs" Link="PolicyModel.cs" />
     <Compile Include="../../src/Shared/PolicyRules.cs" Link="PolicyRules.cs" />
+    <Compile Include="../../src/Shared/DisplayScale.cs" Link="DisplayScale.cs" />
     <Compile Include="../../src/Shared/PolicyStore.cs" Link="PolicyStore.cs" />
     <Compile Include="../../src/Shared/FileSwap.cs" Link="FileSwap.cs" />
     <Compile Include="../../src/Shared/WapLog.cs" Link="WapLog.cs" />

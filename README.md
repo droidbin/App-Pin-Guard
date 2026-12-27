@@ -107,7 +107,7 @@ dist\installer\Setup.exe
 
 ## 업데이트 배포
 
-자동 업데이트는 GitHub Releases의 최신 릴리즈를 기준으로 동작합니다.
+자동 업데이트는 GitHub Releases의 최신 릴리즈를 기준으로 동작합니다. 버전별 변경 사항은 [CHANGELOG.md](CHANGELOG.md)를 참고하세요.
 
 - 버전 규칙: 메이저 업데이트는 1 단위(`2.0.0`), 마이너 업데이트는 0.1 단위(`1.3.0`), 버그 수정은 세 번째 자리를 올립니다(`2.0.3` → `2.0.4`).
 - 안정판 릴리즈 태그는 `v2.1.0`처럼 앱 버전과 맞춥니다.
@@ -116,7 +116,7 @@ dist\installer\Setup.exe
 - 새 버전 설치 시 기존 설치 폴더를 제거합니다. 기존 릴리즈·태그·자산은 보존합니다.
 - 안정판을 게시하기 전 Windows 빌드, 자동 업데이트 해시 검증, 설치·업그레이드·재부팅 동작을 확인합니다.
 - GitHub Actions의 Windows 빌드 검증은 자동 릴리스 게시를 수행하지 않습니다.
-- private 저장소를 사용할 경우 `WINDOWS_APP_PROTECTOR_GITHUB_TOKEN` 환경 변수 또는 `%PROGRAMDATA%\Windows App Protector\github-token.txt`에 GitHub 토큰을 넣어야 합니다.
+- 비공개(private) 저장소를 사용할 경우 `WINDOWS_APP_PROTECTOR_GITHUB_TOKEN` 환경 변수 또는 `%PROGRAMDATA%\Windows App Protector\github-token.txt`에 GitHub 토큰을 넣어야 합니다.
 
 ## 개발 및 운영
 
