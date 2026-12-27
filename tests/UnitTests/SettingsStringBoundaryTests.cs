@@ -58,7 +58,7 @@ public sealed class PolicyRulesBoundaryTests
     public void GetRuleName_FallsBackToFileName_OrEmpty()
     {
         Assert.Equal("tool.exe", PolicyRules.GetRuleName(new AppPolicy { Path = @"C:\tools\tool.exe" }));
-        Assert.Equal(string.Empty, PolicyRules.GetRuleName(new AppPolicy { Path = "relative\\tool.exe" }));
+        Assert.Equal("tool.exe", PolicyRules.GetRuleName(new AppPolicy { Path = "relative\\tool.exe" }));
         Assert.Equal(string.Empty, PolicyRules.GetRuleName(new AppPolicy()));
         Assert.Equal(string.Empty, PolicyRules.GetRuleName(null));
         Assert.Equal("window", PolicyRules.GetMode(null));
