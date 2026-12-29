@@ -130,7 +130,7 @@
                                         </Border>
 
                                         <StackPanel Grid.Column="2"
-                                                    Spacing="2"
+                                                    Spacing="4"
                                                     VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}"
                                                        Classes="app-name"
@@ -144,7 +144,7 @@
 
                                         <StackPanel Grid.Column="3"
                                                     Orientation="Horizontal"
-                                                    Spacing="6"
+                                                    Spacing="8"
                                                     VerticalAlignment="Center">
                                             <Border Classes="StatusChip"
                                                     IsVisible="{Binding IsAlreadyRegistered}">

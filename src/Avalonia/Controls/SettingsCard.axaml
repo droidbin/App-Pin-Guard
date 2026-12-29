@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="WindowsAppProtector.Controls.SettingsCard">
     <Border Classes="SurfaceCard"
-            Padding="16,14">
+            Padding="16,12">
         <StackPanel Spacing="0">
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="16">
@@ -41,7 +41,7 @@
             <!-- 카드 안 메시지 (적용 실패 오류 / 단축키 충돌 경고 / 업데이트 결과) -->
             <Border x:Name="CardMessageBorder"
                     Classes="SettingsCardMessage"
-                    Margin="0,10,0,0"
+                    Margin="0,8,0,0"
                     IsVisible="False">
                 <TextBlock x:Name="CardMessageTextBlock"
                            Classes="caption"

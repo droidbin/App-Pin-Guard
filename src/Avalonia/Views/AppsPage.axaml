@@ -44,7 +44,7 @@
                     <Button x:Name="RestartServiceButton"
                             Grid.Column="2"
                             Content="{l:Tr '서비스 다시 시작', 'Restart service'}"
-                            Padding="10,5"
+                            Padding="12,4"
                             VerticalAlignment="Center"
                             Click="OnRestartServiceClick"
                             AutomationProperties.Name="{l:Tr '서비스 다시 시작', 'Restart service'}" />
@@ -65,7 +65,7 @@
                          AutomationProperties.Name="{l:Tr '앱 추가', 'Add app'}">
                 <SplitButton.Content>
                     <StackPanel Orientation="Horizontal"
-                                Spacing="6"
+                                Spacing="8"
                                 VerticalAlignment="Center">
                         <Path Data="M 7,2 V 12 M 2,7 H 12"
                               Width="14"
@@ -99,7 +99,7 @@
                     <Path Data="M 6.5,2 A 4.5,4.5 0 1 0 6.5,11 A 4.5,4.5 0 1 0 6.5,2 Z M 10,10 L 13.5,13.5"
                           Width="14"
                           Height="14"
-                          Margin="10,0,4,0"
+                          Margin="8,0,4,0"
                           Stroke="{DynamicResource InkMutedBrush}"
                           StrokeThickness="1.5"
                           StrokeLineCap="Round"
@@ -110,7 +110,7 @@
                     <Button x:Name="SearchClearInlineButton"
                             Classes="LinkButton"
                             Content="✕"
-                            Padding="6,2"
+                            Padding="8,4"
                             Margin="0,0,4,0"
                             IsVisible="False"
                             Click="OnClearSearchClick"
@@ -154,20 +154,20 @@
 
                 <Button Grid.Column="1"
                         Content="{l:Tr '잠그기', 'Lock'}"
-                        Padding="10,5"
+                        Padding="12,4"
                         Click="OnBulkLockClick"
                         AutomationProperties.Name="{l:Tr '선택한 앱 잠그기', 'Lock selected apps'}" />
 
                 <Button Grid.Column="2"
                         Content="{l:Tr '열기', 'Unlock'}"
-                        Padding="10,5"
+                        Padding="12,4"
                         Click="OnBulkUnlockClick"
                         AutomationProperties.Name="{l:Tr '선택한 앱 열기', 'Unlock selected apps'}" />
 
                 <Button Grid.Column="3"
                         Classes="Danger"
                         Content="{l:Tr '제거', 'Remove'}"
-                        Padding="10,5"
+                        Padding="12,4"
                         Click="OnBulkRemoveClick"
                         AutomationProperties.Name="{l:Tr '선택한 앱 제거', 'Remove selected apps'}" />
 
@@ -229,7 +229,7 @@
 
                                         <!-- 앱 이름 + 경로(말줄임 + 툴팁) -->
                                         <StackPanel Grid.Column="2"
-                                                    Spacing="2"
+                                                    Spacing="4"
                                                     VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}"
                                                        Classes="app-name"

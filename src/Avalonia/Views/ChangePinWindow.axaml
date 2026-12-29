@@ -13,12 +13,12 @@
         KeyDown="OnWindowKeyDown">
 
     <StackPanel Spacing="{StaticResource Space4}"
-                Margin="28,24,28,24">
+                Margin="24">
         <!-- 걸쇠 배지 아이콘 -->
         <Border Classes="LatchBadge"
                 Width="56"
                 Height="56"
-                CornerRadius="12"
+                CornerRadius="{StaticResource CardCornerRadius}"
                 AutomationProperties.Name="{l:Tr '보안 아이콘', 'Security icon'}">
             <Canvas Width="32"
                     Height="32"

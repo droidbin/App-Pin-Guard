@@ -10,8 +10,9 @@ internal sealed class GateForm : Form
 {
     private const int FormWidth = 440;
     private const int FormHeight = 260;
-    private const int CornerRadius = 8;
-    private const int ControlCornerRadius = 4;
+    private const int CornerRadius = 12;
+    private const int InputCornerRadius = 6;
+    private const int ControlCornerRadius = 8;
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwcpRound = 2;
     private const int WmNclButtonDown = 0xA1;
@@ -85,7 +86,7 @@ internal sealed class GateForm : Form
         DoubleBuffered = true;
         KeyPreview = true;
 
-        _pinPanel = new PinInputPanel(_theme, _pinInputFont, CornerRadius);
+        _pinPanel = new PinInputPanel(_theme, _pinInputFont, InputCornerRadius);
         _pinPanel.Bounds = new Rectangle(28, 104 + _groupExtra, 384, 48);
         _pinPanel.TabIndex = 0;
 
@@ -236,7 +237,7 @@ internal sealed class GateForm : Form
             g.DrawPath(borderPen, borderPath);
         }
 
-        // App icon badge (48x48, corner radius 8, LatchSubtle background)
+        // App icon badge (48x48, radius CornerRadius, LatchSubtle background)
         var badgeRect = new RectangleF(28f, 28f, 48f, 48f);
         using (var badgePath = CreateRoundedRectanglePath(badgeRect, CornerRadius))
         using (var badgeBrush = new SolidBrush(_theme.LatchSubtle))
