@@ -101,7 +101,7 @@
                                        TextWrapping="Wrap" />
                             <Button Content="{l:Tr '닫기', 'Close'}"
                                     HorizontalAlignment="Right"
-                                    Padding="12,6"
+                                    Padding="12,8"
                                     Click="OnCloseForgotPinPopupClick"
                                     AutomationProperties.Name="{l:Tr '복구 안내 닫기', 'Close recovery help'}" />
                         </StackPanel>

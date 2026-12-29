@@ -153,7 +153,7 @@
     <!-- StatusChip: 기본(열림)=무채색 외곽선, .locked=놋쇠, .danger=위험 -->
     <Style Selector="Border.StatusChip">
         <Setter Property="CornerRadius" Value="{StaticResource ChipCornerRadius}" />
-        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="Padding" Value="8,4" />
         <Setter Property="Background" Value="{DynamicResource TransparentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -186,13 +186,17 @@
     </Style>
 
     <!-- 기본 Button -->
+    <Style Selector="TextBox, ComboBox">
+        <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
+    </Style>
+
     <Style Selector="Button">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -283,7 +287,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="Padding" Value="12,4" />
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}" />
         <Setter Property="FontWeight" Value="Medium" />
@@ -332,7 +336,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource TransparentBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Padding" Value="12,8" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="FontSize" Value="{StaticResource FontSizeBody}" />
@@ -359,7 +363,7 @@
     </Style>
 
     <Style Selector="Button.NavRailItem.compact">
-        <Setter Property="Padding" Value="0,10" />
+        <Setter Property="Padding" Value="0,8" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 
@@ -369,7 +373,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
-        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="Padding" Value="12,8" />
     </Style>
 
     <Style Selector="Border.InfoBar.warning">
@@ -386,7 +390,7 @@
     <Style Selector="Border.LatchBadge">
         <Setter Property="Width" Value="72" />
         <Setter Property="Height" Value="72" />
-        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="CornerRadius" Value="{StaticResource BadgeCornerRadius}" />
         <Setter Property="Background" Value="{DynamicResource LatchSubtleBrush}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
@@ -403,7 +407,7 @@
     <Style Selector="Border.StepDot">
         <Setter Property="Width" Value="24" />
         <Setter Property="Height" Value="24" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="CornerRadius" Value="{StaticResource StepDotCornerRadius}" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -525,7 +529,7 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
@@ -542,13 +546,13 @@
     <Style Selector="TimePicker.CompactTimePicker">
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
     </Style>
 
     <Style Selector="TimePicker.CompactTimePicker /template/ Button#PART_FlyoutButton">
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
     </Style>
 
     <!-- 일반 설정용 ToggleSwitch (InkBrush 사용, 놋쇠색 아님) -->
@@ -608,7 +612,7 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{StaticResource InputCornerRadius}" />
         <Setter Property="MinWidth" Value="176" />
         <Setter Property="MinHeight" Value="34" />
         <Setter Property="FontWeight" Value="Medium" />
@@ -621,7 +625,7 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+        <Setter Property="CornerRadius" Value="{StaticResource CardCornerRadius}" />
         <Setter Property="Padding" Value="12,8" />
     </Style>
 
@@ -654,8 +658,8 @@
 
     <!-- 최근 활동 기록 시맨틱 배지: 해제=성공, 다시 잠금=잠금색, 시도 제한=경고, 차단·변조=위험 -->
     <Style Selector="Border.activity-badge">
-        <Setter Property="Padding" Value="6,2" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="CornerRadius" Value="{StaticResource ChipCornerRadius}" />
         <Setter Property="MinWidth" Value="64" />
         <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
     </Style>

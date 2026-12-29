@@ -150,7 +150,7 @@
                                Classes="section-title" />
 
                     <Border Padding="16"
-                            CornerRadius="8"
+                            CornerRadius="{StaticResource CardCornerRadius}"
                             BorderThickness="1"
                             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                         <StackPanel Spacing="{StaticResource Space2}">
@@ -218,7 +218,7 @@
                                             <DataTemplate x:DataType="vm:ActivityDayGroupViewModel">
                                                 <StackPanel Spacing="{StaticResource Space1}">
                                                     <StackPanel Orientation="Horizontal"
-                                                                Spacing="6">
+                                                                Spacing="8">
                                                         <TextBlock Text="{Binding Header}"
                                                                    Classes="body"
                                                                    FontWeight="SemiBold" />
@@ -236,7 +236,7 @@
                                                             <DataTemplate x:DataType="vm:ActivityEventViewModel">
                                                                 <Grid ColumnDefinitions="44,Auto,*"
                                                                       RowDefinitions="Auto,Auto"
-                                                                      ColumnSpacing="10"
+                                                                      ColumnSpacing="8"
                                                                       Classes="activity-row">
                                                                     <TextBlock Grid.Column="0"
                                                                                Text="{Binding TimestampText}"
@@ -353,7 +353,7 @@
                         <controls:SettingsCard.FooterContent>
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Right"
-                                        Margin="0,10,0,0"
+                                        Margin="0,8,0,0"
                                         IsVisible="{Binding HasAvailableUpdate}">
                                 <Button Classes="Primary"
                                         Content="{Binding InstallUpdateButtonText}"
@@ -380,7 +380,7 @@
                         <controls:SettingsCard.FooterContent>
                             <Border Margin="0,12,0,0"
                                     Padding="12"
-                                    CornerRadius="6"
+                                    CornerRadius="{StaticResource CardCornerRadius}"
                                     BorderThickness="1"
                                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                     IsVisible="{Binding IsLicenseExpanded}">

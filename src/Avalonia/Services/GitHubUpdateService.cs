@@ -204,7 +204,7 @@ public sealed class GitHubUpdateService
             throw new InvalidDataException(Loc.T("릴리스에 유효한 SHA-256 검증 정보가 없습니다. 설치를 중단했습니다.", "The release has no valid SHA-256 information. Installation stopped."));
         }
 
-        if (!IsSafeAssetName(release.AssetName) || !IsHttpsUrl(release.AssetDownloadUrl))
+        if (!IsSafeAssetName(release.AssetName) || !IsAllowedDownloadUrl(release.AssetDownloadUrl))
         {
             throw new InvalidDataException(Loc.T("릴리스의 다운로드 정보가 올바르지 않습니다. 설치를 중단했습니다.", "The release download information is not valid. Installation stopped."));
         }
@@ -234,6 +234,12 @@ public sealed class GitHubUpdateService
         try
         {
             using var response = await HttpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            // Redirects are followed automatically, so where the bytes really come from is checked here.
+            if (response.RequestMessage?.RequestUri is not { } finalUri || !IsAllowedFinalUri(finalUri))
+            {
+                throw new InvalidDataException(Loc.T("릴리스의 다운로드 정보가 올바르지 않습니다. 설치를 중단했습니다.", "The release download information is not valid. Installation stopped."));
+            }
+
             if (!response.IsSuccessStatusCode)
             {
                 throw new IOException(Loc.T(
@@ -328,6 +334,22 @@ public sealed class GitHubUpdateService
     internal static bool IsHttpsUrl(string url)
     {
         return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
+    }
+
+    /// <summary>Only a release asset of this repository, over HTTPS, is ever requested.</summary>
+    internal static bool IsAllowedDownloadUrl(string url)
+    {
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps &&
+            uri.IsDefaultPort && uri.Host == "github.com" &&
+            uri.AbsolutePath.StartsWith("/" + Owner + "/" + Repository + "/releases/download/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>After redirects: the asset URL itself, or a GitHub asset host (their names have changed before).</summary>
+    internal static bool IsAllowedFinalUri(Uri uri)
+    {
+        return uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort &&
+            (IsAllowedDownloadUrl(uri.AbsoluteUri) ||
+                uri.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase));
     }
 
     private static HttpClient CreateHttpClient()

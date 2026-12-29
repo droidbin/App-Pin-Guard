@@ -22,7 +22,7 @@
             <StackPanel Grid.Column="0"
                         Orientation="Horizontal"
                         Spacing="{StaticResource Space2}"
-                        Margin="14,0,0,0"
+                        Margin="12,0,0,0"
                         VerticalAlignment="Center"
                         IsHitTestVisible="False">
                 <Image Source="avares://WindowsAppProtector.WinUI/Assets/AppIcon.png"
@@ -52,7 +52,7 @@
                     Click="OnLockNowClick"
                     AutomationProperties.Name="{l:Tr '지금 잠그기', 'Lock now'}">
                 <StackPanel Orientation="Horizontal"
-                            Spacing="6"
+                            Spacing="8"
                             VerticalAlignment="Center">
                     <Path Data="M 4,6 V 4 A 3,3 0 0 1 10,4 V 6 M 3,6 H 11 A 1,1 0 0 1 12,7 V 12 A 1,1 0 0 1 11,13 H 3 A 1,1 0 0 1 2,12 V 7 A 1,1 0 0 1 3,6 Z"
                           Width="14"
@@ -156,7 +156,7 @@
                                       Data="M 8,2 A 6,6 0 1 0 8,14 A 6,6 0 1 0 8,2 Z M 8,7 V 11 M 8,5 V 5.2" />
 
                                 <StackPanel Grid.Column="1"
-                                            Spacing="2"
+                                            Spacing="4"
                                             VerticalAlignment="Center">
                                     <TextBlock x:Name="InfoBarTitle"
                                                Classes="caption"
@@ -170,7 +170,7 @@
 
                                 <Button x:Name="InfoBarActionButton"
                                         Grid.Column="2"
-                                        Padding="10,5"
+                                        Padding="12,4"
                                         VerticalAlignment="Center"
                                         IsVisible="False"
                                         Click="OnInfoBarActionClick" />
@@ -179,7 +179,7 @@
                                         Grid.Column="3"
                                         Classes="LinkButton"
                                         Content="✕"
-                                        Padding="6,4"
+                                        Padding="8,4"
                                         VerticalAlignment="Center"
                                         Click="OnDismissNotificationClick"
                                         AutomationProperties.Name="{l:Tr '알림 닫기', 'Close notification'}" />

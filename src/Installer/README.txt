@@ -1,5 +1,5 @@
 App PIN Guard
-Version: 2.1.0
+Version: 2.2.0
 
 Install:
 1. Extract this zip file.
