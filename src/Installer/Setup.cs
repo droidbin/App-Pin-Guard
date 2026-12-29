@@ -17,7 +17,7 @@ internal static class Setup
 {
     private static readonly byte[] Marker = System.Text.Encoding.ASCII.GetBytes("WAPZIP01");
     private const string AppName = "Windows App Protector";
-    private const string AppVersion = "2.1.0";
+    private const string AppVersion = "2.2.0";
     private const string ExeName = "WindowsAppProtector.WinUI.exe";
     private const string ServiceExeName = "WindowsAppProtector.Service.exe";
     private const string ServiceName = "WindowsAppProtectorService";
@@ -335,7 +335,8 @@ internal static class Setup
         {
             using (var process = Process.Start(new ProcessStartInfo
             {
-                FileName = fileName,
+                // By full path: a bare name is looked up next to Setup.exe (often Downloads) before System32.
+                FileName = Path.Combine(Environment.SystemDirectory, fileName),
                 Arguments = arguments,
                 CreateNoWindow = true,
                 UseShellExecute = false,
