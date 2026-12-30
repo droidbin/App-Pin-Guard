@@ -58,7 +58,7 @@
             <Color x:Key="InkMutedColor">#5B6676</Color>
             <Color x:Key="SurfaceColor">#FFFFFF</Color>
             <Color x:Key="CanvasColor">#EEF1F5</Color>
-            <Color x:Key="LatchColor">#9A6414</Color>
+            <Color x:Key="LatchColor">#8A5810</Color>
             <Color x:Key="LatchSubtleColor">#F6EBD7</Color>
             <Color x:Key="DangerColor">#B3261E</Color>
             <Color x:Key="DividerColor">#E1E5EB</Color>
